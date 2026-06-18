@@ -1,14 +1,16 @@
-import { Bot, Terminal, KeyRound, Upload, Rocket } from "lucide-react";
+import { Bot, Terminal, KeyRound, Upload, Rocket, ShieldCheck } from "lucide-react";
 import { getOrgContext } from "@/lib/org-context";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
 const MCP_TOOLS = [
-  { name: "get_org_rules", description: "Fetch organization rules and stack constraints" },
-  { name: "get_project_context", description: "Get project metadata, scores, and deployment status" },
-  { name: "submit_code", description: "Upload ZIP submission for pipeline processing" },
-  { name: "list_templates", description: "List available GitHub Actions and deployment templates" },
-  { name: "get_leaderboard", description: "Fetch top contributors and apps" },
+  { name: "get_context", description: "Fetch org-specific agent context (settings, workflow hints)" },
+  { name: "get_rules", description: "Fetch coding rules and standards for this organization" },
+  { name: "get_templates", description: "List workflow and scaffold templates to inject into projects" },
+  { name: "get_restrictions", description: "Fetch prohibited dependencies, patterns, and size limits" },
+  { name: "get_deployment_requirements", description: "Fetch runtime, infra, and health-check requirements" },
+  { name: "validate_submission", description: "Pre-flight validation — pass zip_path to inspect the ZIP archive" },
+  { name: "submit_project", description: "Upload ZIP submission for pipeline processing (API key auth)" },
 ];
 
 export default async function McpDocsPage() {
@@ -114,28 +116,37 @@ export default async function McpDocsPage() {
             <li className="flex gap-3">
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-vibe-green/10 text-xs font-bold text-vibe-green">1</span>
               <div>
-                <p className="font-medium">Fetch org rules</p>
-                <p className="text-muted-foreground">Agent calls <code className="font-mono text-xs">get_org_rules</code> to learn stack constraints and security policies.</p>
+                <p className="font-medium">Load org context and rules</p>
+                <p className="text-muted-foreground">Agent calls <code className="font-mono text-xs">get_context</code>, <code className="font-mono text-xs">get_rules</code>, <code className="font-mono text-xs">get_restrictions</code>, and <code className="font-mono text-xs">get_deployment_requirements</code> to learn constraints.</p>
               </div>
             </li>
             <li className="flex gap-3">
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-vibe-green/10 text-xs font-bold text-vibe-green">2</span>
               <div>
-                <p className="font-medium">Generate code</p>
-                <p className="text-muted-foreground">Agent builds the application following org rules and templates.</p>
+                <p className="font-medium">Fetch templates</p>
+                <p className="text-muted-foreground">Agent calls <code className="font-mono text-xs">get_templates</code> for workflow scaffolds, then generates application code locally.</p>
               </div>
             </li>
             <li className="flex gap-3">
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-vibe-green/10 text-xs font-bold text-vibe-green">3</span>
               <div>
                 <p className="font-medium flex items-center gap-1">
-                  <Upload className="h-3.5 w-3.5" /> Submit via ZIP
+                  <ShieldCheck className="h-3.5 w-3.5" /> Validate before upload
                 </p>
-                <p className="text-muted-foreground">Agent calls <code className="font-mono text-xs">submit_code</code> with a ZIP archive. Backend validates, creates GitHub repo, and triggers deployment.</p>
+                <p className="text-muted-foreground">Agent calls <code className="font-mono text-xs">validate_submission</code> with <code className="font-mono text-xs">zip_path</code> to run full ZIP validation against org rules.</p>
               </div>
             </li>
             <li className="flex gap-3">
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-vibe-green/10 text-xs font-bold text-vibe-green">4</span>
+              <div>
+                <p className="font-medium flex items-center gap-1">
+                  <Upload className="h-3.5 w-3.5" /> Submit via ZIP
+                </p>
+                <p className="text-muted-foreground">Agent calls <code className="font-mono text-xs">submit_project</code> with a ZIP archive. Backend validates, creates a GitHub repo, and triggers deployment.</p>
+              </div>
+            </li>
+            <li className="flex gap-3">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-vibe-green/10 text-xs font-bold text-vibe-green">5</span>
               <div>
                 <p className="font-medium">Monitor scores</p>
                 <p className="text-muted-foreground">Pipeline grades and community votes appear on the project detail page.</p>

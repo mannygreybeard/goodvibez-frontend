@@ -26,6 +26,7 @@ export const {
   getRulesYaml,
   saveRulesYaml,
   getOrgConfig,
+  updateOrgSetting,
   getOrgUsers,
   createOrgUser,
   updateOrgUser,

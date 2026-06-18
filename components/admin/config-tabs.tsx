@@ -4,6 +4,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { GithubOrgSettings } from "@/components/settings/github-org-settings";
 import { YamlEditor } from "./yaml-editor";
 
 interface ConfigTabsProps {
@@ -114,7 +115,8 @@ export function ConfigTabs({ orgSlug, rulesYaml, config, onSaveRules }: ConfigTa
         </div>
       </TabsContent>
 
-      <TabsContent value="integrations" className="space-y-4">
+      <TabsContent value="integrations" className="space-y-6">
+        <GithubOrgSettings orgSlug={orgSlug} />
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="rounded-lg border p-4">
             <p className="font-medium">GitHub App</p>

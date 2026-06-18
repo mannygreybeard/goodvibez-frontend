@@ -1,7 +1,8 @@
-import { KeyRound, Users } from "lucide-react";
+import { Github, KeyRound, Users } from "lucide-react";
 import { getOrgContext } from "@/lib/org-context";
 import { getCurrentUser } from "@/lib/api-client";
 import { ApiKeysManager } from "@/components/settings/api-keys-manager";
+import { GithubOrgSettings } from "@/components/settings/github-org-settings";
 import { UsersManager } from "@/components/settings/users-manager";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -19,7 +20,7 @@ export default async function SettingsPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Settings</h1>
           <p className="text-muted-foreground">
-            API keys and organization user accounts
+            API keys, GitHub integration, and organization user accounts
           </p>
         </div>
       </div>
@@ -35,6 +36,23 @@ export default async function SettingsPage() {
           <ApiKeysManager orgSlug={org.slug} />
         </CardContent>
       </Card>
+
+      {isAdmin && (
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <Github className="h-5 w-5 text-muted-foreground" />
+              <CardTitle className="text-base">GitHub Organization</CardTitle>
+            </div>
+            <CardDescription>
+              Where new project repositories are created when agents submit code.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <GithubOrgSettings orgSlug={org.slug} />
+          </CardContent>
+        </Card>
+      )}
 
       {isAdmin && (
         <Card>

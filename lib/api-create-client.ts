@@ -293,10 +293,11 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
 
   async function getDeployments(
     orgSlug: string,
-    _projectId: string,
+    projectId: string,
   ): Promise<Deployment[]> {
+    const query = new URLSearchParams({ project_id: projectId });
     return fetchOptional(
-      `/api/deployments`,
+      `/api/deployments?${query}`,
       orgSlug,
       USE_MOCK_FALLBACK ? MOCK_DEPLOYMENTS : [],
     );
@@ -304,10 +305,11 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
 
   async function getFileTree(
     orgSlug: string,
-    _projectId: string,
+    projectId: string,
   ): Promise<FileNode[]> {
+    const query = new URLSearchParams({ project_id: projectId });
     return fetchOptional(
-      `/api/files`,
+      `/api/files?${query}`,
       orgSlug,
       USE_MOCK_FALLBACK ? MOCK_FILE_TREE : [],
     );
@@ -398,6 +400,17 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
     };
   }
 
+  async function updateOrgSetting(
+    orgSlug: string,
+    key: string,
+    value: Record<string, unknown>,
+  ): Promise<{ key: string; value: unknown }> {
+    return fetchApi<{ key: string; value: unknown }>("/api/admin/settings", orgSlug, {
+      method: "PUT",
+      body: JSON.stringify({ key, value }),
+    });
+  }
+
   async function getOrgUsers(orgSlug: string): Promise<OrgUserRecord[]> {
     const data = await fetchApi<{ users: OrgUserRecord[] }>("/api/admin/users", orgSlug);
     return data.users;
@@ -457,6 +470,7 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
     getRulesYaml,
     saveRulesYaml,
     getOrgConfig,
+    updateOrgSetting,
     getOrgUsers,
     createOrgUser,
     updateOrgUser,
