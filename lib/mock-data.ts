@@ -26,11 +26,15 @@ export interface AppProject {
   slug: string;
   owner: string;
   owner_avatar?: string;
+  created_by?: string;
   stars: number;
   composite_score: number;
   pipeline_status: "success" | "running" | "failed" | "pending";
   org_approved?: boolean;
+  can_delete?: boolean;
+  github_repo?: string;
   tags: string[];
+  readme?: string | null;
   updated_at: string;
   created_at: string;
 }
@@ -137,6 +141,7 @@ export const MOCK_PROJECTS: AppProject[] = [
     composite_score: 92,
     pipeline_status: "success",
     org_approved: true,
+    github_repo: "acme-corp/invoice-automator",
     tags: ["python", "fastapi", "ai"],
     updated_at: "2026-06-14T10:30:00Z",
     created_at: "2026-03-01T00:00:00Z",
@@ -316,6 +321,16 @@ export const MOCK_FILE_TREE: FileNode[] = [
     ]},
   ]},
 ];
+
+export const MOCK_FILE_CONTENTS: Record<string, string> = {
+  "src/main.py": 'from fastapi import FastAPI\n\napp = FastAPI()\n\n@app.get("/health")\ndef health():\n    return {"status": "ok"}\n',
+  "src/api/routes.py": "from fastapi import APIRouter\n\nrouter = APIRouter()\n",
+  "src/api/models.py": "from pydantic import BaseModel\n\nclass Item(BaseModel):\n    name: str\n",
+  Dockerfile: "FROM python:3.12-slim\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install -r requirements.txt\nCOPY . .\nCMD [\"uvicorn\", \"src.main:app\", \"--host\", \"0.0.0.0\"]\n",
+  "requirements.txt": "fastapi\nuvicorn[standard]\n",
+  ".github/workflows/ci.yml": "name: CI\non: [push]\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n",
+  ".github/workflows/deploy.yml": "name: Deploy\non:\n  workflow_dispatch:\njobs:\n  deploy:\n    runs-on: ubuntu-latest\n",
+};
 
 export const MOCK_RULES_YAML = `# GoodVibez Organization Rules
 version: "1.0"
