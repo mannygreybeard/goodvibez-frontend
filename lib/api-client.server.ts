@@ -8,6 +8,7 @@ export const {
   createOrganization,
   getProjects,
   getProject,
+  deleteProject,
   getTrendingProjects,
   getLatestProjects,
   getPopularProjects,
