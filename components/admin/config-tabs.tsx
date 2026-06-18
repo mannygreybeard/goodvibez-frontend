@@ -4,7 +4,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { GithubOrgSettings } from "@/components/settings/github-org-settings";
+import { GithubAppIntegrationCard } from "@/components/admin/github-app-integration-card";
 import { YamlEditor } from "./yaml-editor";
 
 interface ConfigTabsProps {
@@ -116,14 +116,11 @@ export function ConfigTabs({ orgSlug, rulesYaml, config, onSaveRules }: ConfigTa
       </TabsContent>
 
       <TabsContent value="integrations" className="space-y-6">
-        <GithubOrgSettings orgSlug={orgSlug} />
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className="rounded-lg border p-4">
-            <p className="font-medium">GitHub App</p>
-            <Badge variant={config.github_app_installed ? "success" : "warning"} className="mt-2">
-              {config.github_app_installed ? "Installed" : "Not installed"}
-            </Badge>
-          </div>
+          <GithubAppIntegrationCard
+            orgSlug={orgSlug}
+            installed={Boolean(config.github_app_installed)}
+          />
           <div className="rounded-lg border p-4">
             <p className="font-medium">ArgoCD</p>
             <p className="mt-1 text-sm text-muted-foreground font-mono">
