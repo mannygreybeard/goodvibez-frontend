@@ -19,7 +19,13 @@ interface BackendProjectSummary {
 interface BackendProjectDetail extends BackendProjectSummary {
   description: string | null;
   github_default_branch: string;
+  created_by?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
   latest_composite_score: number | null;
+  can_delete?: boolean;
+  tags?: string[];
+  readme?: string | null;
 }
 
 interface BackendOrg {
@@ -77,13 +83,17 @@ export function mapProject(
     slug: project.slug,
     description: detail.description ?? "",
     owner: extras?.owner ?? "",
+    created_by: detail.created_by ?? extras?.created_by,
     stars: extras?.stars ?? 0,
     composite_score: score,
     pipeline_status: pipelineStatus,
     org_approved: extras?.org_approved ?? false,
-    tags: extras?.tags ?? [],
-    updated_at: extras?.updated_at ?? new Date().toISOString(),
-    created_at: extras?.created_at ?? new Date().toISOString(),
+    can_delete: detail.can_delete ?? extras?.can_delete ?? false,
+    github_repo: project.github_repo ?? extras?.github_repo,
+    tags: detail.tags ?? extras?.tags ?? [],
+    readme: detail.readme ?? extras?.readme ?? null,
+    updated_at: detail.updated_at ?? extras?.updated_at ?? new Date().toISOString(),
+    created_at: detail.created_at ?? extras?.created_at ?? new Date().toISOString(),
   };
 }
 
