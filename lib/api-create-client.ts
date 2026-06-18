@@ -4,6 +4,7 @@ import {
   MOCK_CONTRIBUTORS,
   MOCK_DEPLOYMENTS,
   MOCK_FILE_TREE,
+  MOCK_FILE_CONTENTS,
   MOCK_ORGS,
   MOCK_PROJECTS,
   MOCK_RULES_YAML,
@@ -203,17 +204,26 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
     projectId: string,
   ): Promise<AppProject | null> {
     const fallback = MOCK_PROJECTS.find((p) => p.id === projectId) ?? null;
+    const user = await getCurrentUser(orgSlug).catch(() => null);
     try {
-      const user = await getCurrentUser(orgSlug).catch(() => null);
       const project = await fetchApi<Record<string, unknown>>(
         `/api/projects/${projectId}`,
         orgSlug,
       );
       return mapProject(project as unknown as Parameters<typeof mapProject>[0], {
         owner: user?.name ?? "",
+        can_delete:
+          (project.can_delete as boolean | undefined) ??
+          user?.role === "admin",
       });
     } catch (err) {
       if (USE_MOCK_FALLBACK) {
+        if (fallback && user) {
+          return {
+            ...fallback,
+            can_delete: user.role === "admin" || fallback.owner === user.name,
+          };
+        }
         return fallback;
       }
       throw err;
@@ -315,6 +325,22 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
     );
   }
 
+  async function getFileContent(
+    orgSlug: string,
+    projectId: string,
+    path: string,
+  ): Promise<string | null> {
+    const query = new URLSearchParams({ path });
+    const data = await fetchOptional<{ path: string; content: string } | null>(
+      `/api/projects/${projectId}/github/files?${query}`,
+      orgSlug,
+      USE_MOCK_FALLBACK && path in MOCK_FILE_CONTENTS
+        ? { path, content: MOCK_FILE_CONTENTS[path] }
+        : null,
+    );
+    return data?.content ?? null;
+  }
+
   async function getApiKeys(orgSlug: string): Promise<ApiKey[]> {
     const data = await fetchOptional<{ api_keys: Array<Record<string, unknown>> }>(
       "/api/admin/api-keys",
@@ -353,6 +379,14 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
   async function revokeApiKey(orgSlug: string, keyId: string): Promise<void> {
     await mutateWithMockNoop(() =>
       fetchApi(`/api/admin/api-keys/${keyId}`, orgSlug, {
+        method: "DELETE",
+      }),
+    );
+  }
+
+  async function deleteProject(orgSlug: string, projectId: string): Promise<void> {
+    await mutateWithMockNoop(() =>
+      fetchApi(`/api/projects/${projectId}`, orgSlug, {
         method: "DELETE",
       }),
     );
@@ -452,6 +486,7 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
     createOrganization,
     getProjects,
     getProject,
+    deleteProject,
     getTrendingProjects,
     getLatestProjects,
     getPopularProjects,
@@ -464,6 +499,7 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
     getUserProjects,
     getDeployments,
     getFileTree,
+    getFileContent,
     getApiKeys,
     createApiKey,
     revokeApiKey,
