@@ -1,0 +1,142 @@
+import { notFound } from "next/navigation";
+import { Star, User } from "lucide-react";
+import { getOrgContext } from "@/lib/org-context";
+import {
+  getProject,
+  getDeployments,
+  getFileTree,
+} from "@/lib/api-client";
+import { getProjectScores } from "@/lib/mock-data";
+import { ScoreBadges } from "@/components/projects/score-badges";
+import { CodeBrowser } from "@/components/projects/code-browser";
+import { ArgoCdStatus } from "@/components/projects/argocd-status";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+
+interface ProjectPageProps {
+  params: Promise<{ id: string }>;
+}
+
+export default async function ProjectPage({ params }: ProjectPageProps) {
+  const { id } = await params;
+  const org = await getOrgContext();
+  const project = await getProject(org.slug, id);
+
+  if (!project) notFound();
+
+  const [deployments, files] = await Promise.all([
+    getDeployments(org.slug, id),
+    getFileTree(org.slug, id),
+  ]);
+
+  const scores = getProjectScores(project);
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-2xl font-bold tracking-tight">{project.name}</h1>
+          {project.org_approved && <Badge variant="success">Org Approved</Badge>}
+        </div>
+        <p className="mt-1 text-muted-foreground">{project.description}</p>
+        <div className="mt-3 flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
+          <span className="flex items-center gap-1">
+            <User className="h-4 w-4" />
+            {project.owner}
+          </span>
+          <span className="flex items-center gap-1">
+            <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
+            {project.stars} stars
+          </span>
+          <span>Updated {new Date(project.updated_at).toLocaleDateString()}</span>
+        </div>
+      </div>
+
+      <ScoreBadges scores={scores} />
+
+      <Tabs defaultValue="overview">
+        <TabsList>
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="code">Code</TabsTrigger>
+          <TabsTrigger value="deployments">Deployments</TabsTrigger>
+          <TabsTrigger value="grades">Grades</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="overview" className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Tags</CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-wrap gap-2">
+                {project.tags.map((tag) => (
+                  <Badge key={tag} variant="secondary">{tag}</Badge>
+                ))}
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Details</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Slug</span>
+                  <span className="font-mono">{project.slug}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Created</span>
+                  <span>{new Date(project.created_at).toLocaleDateString()}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Pipeline</span>
+                  <Badge variant={project.pipeline_status === "success" ? "success" : "warning"}>
+                    {project.pipeline_status}
+                  </Badge>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="code">
+          <CodeBrowser files={files} />
+        </TabsContent>
+
+        <TabsContent value="deployments">
+          <ArgoCdStatus deployments={deployments} />
+        </TabsContent>
+
+        <TabsContent value="grades" className="space-y-4">
+          <ScoreBadges scores={scores} />
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Grade History</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-3">
+                {[
+                  { date: "2026-06-14", pipeline: 95, community: 94, composite: 95 },
+                  { date: "2026-06-10", pipeline: 88, community: 82, composite: 88 },
+                  { date: "2026-06-01", pipeline: 72, community: 60, composite: 72 },
+                ].map((grade) => (
+                  <div
+                    key={grade.date}
+                    className="flex items-center justify-between rounded-lg border px-4 py-3 text-sm"
+                  >
+                    <span className="text-muted-foreground">{grade.date}</span>
+                    <div className="flex gap-4">
+                      <span>Pipeline: <strong className="text-vibe-green">{grade.pipeline}</strong></span>
+                      <span>Community: <strong className="text-vibe-blue">{grade.community}</strong></span>
+                      <span>Composite: <strong>{grade.composite}</strong></span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}

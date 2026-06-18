@@ -1,0 +1,66 @@
+# GoodVibez Frontend
+
+Next.js 15 frontend for the GoodVibez citizen developer platform.
+
+## Stack
+
+- **Next.js 15** (App Router)
+- **TypeScript**
+- **Tailwind CSS** + **shadcn/ui** components
+- **TanStack Query** for client-side data fetching
+- **Lucide React** icons
+
+## Quick Start
+
+```bash
+cd goodvibez-frontend
+npm install
+cp .env.example .env.local   # optional — defaults work for local demo
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000) — redirects to `/dashboard` with mock data.
+
+## Environment Variables
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `NEXT_PUBLIC_APP_ENV` | `demo` | `demo` enables mock API fallbacks; `development`/`staging`/`production` show real errors |
+| `NEXT_PUBLIC_API_URL` | `http://localhost:8000` | Backend API base URL |
+| `NEXT_PUBLIC_ORG_SLUG` | `demo` | Org slug for local dev without subdomains |
+
+Use `.env.demo.local.example` for demo mode or `.env.development.local.example` for QA-like local dev.
+
+## Pages
+
+| Route | Description |
+|-------|-------------|
+| `/auth/login` | Email/password sign-in + SSO when configured |
+| `/dashboard` | User apps, activity, quick actions |
+| `/marketplace` | Trending, latest, popular app cards |
+| `/projects/[id]` | Project detail with scores, code, deployments |
+| `/org-tools` | Org-approved promoted apps |
+| `/leaderboard` | Top contributors and apps |
+| `/admin` | Org admin config tabs |
+| `/settings` | API keys and user management (admins) |
+| `/docs/mcp` | MCP agent setup guide |
+| `/platform-admin` | Platform super-admin org management (also served at `admin.goodvibez.app`) |
+
+## Multi-Tenancy
+
+- Production: `{org}.goodvibez.app` subdomain resolves org context
+- Platform admin: `admin.goodvibez.app`
+- Local dev: uses `NEXT_PUBLIC_ORG_SLUG` env var
+
+## Mock Data
+
+When `NEXT_PUBLIC_APP_ENV=demo`, pages fall back to mock data in `lib/mock-data.ts` if the API is unavailable. Non-demo environments require a valid login session (cookie) and show real API errors.
+
+## Docker
+
+```bash
+docker build -t goodvibez-frontend .
+docker run -p 3000:3000 -e NEXT_PUBLIC_API_URL=http://host.docker.internal:8000 goodvibez-frontend
+```
+
+See [DEPLOYMENT.md](./DEPLOYMENT.md) for production deployment details.

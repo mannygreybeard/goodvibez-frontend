@@ -1,0 +1,475 @@
+import {
+  MOCK_ACTIVITY,
+  MOCK_API_KEYS,
+  MOCK_CONTRIBUTORS,
+  MOCK_DEPLOYMENTS,
+  MOCK_FILE_TREE,
+  MOCK_ORGS,
+  MOCK_PROJECTS,
+  MOCK_RULES_YAML,
+  MOCK_USER,
+  type ActivityItem,
+  type ApiKey,
+  type AppProject,
+  type Contributor,
+  type Deployment,
+  type FileNode,
+  type Organization,
+  type ThemePreference,
+  type User,
+} from "./mock-data";
+import { USE_MOCK_FALLBACK } from "./app-env";
+import type { ApiAuthScope } from "./api-headers.client";
+import {
+  mapApiKey,
+  mapOrganization,
+  mapProject,
+  mapUser,
+  rulesetsToYaml,
+} from "./api-mappers";
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+const DEFAULT_TENANT_SLUG = process.env.NEXT_PUBLIC_DEFAULT_TENANT_SLUG ?? "enterprise";
+
+export type GetApiHeadersFn = (
+  orgSlug: string,
+  scope?: ApiAuthScope,
+) => HeadersInit | Promise<HeadersInit>;
+
+class ApiError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
+export function createApiClient(getApiHeaders: GetApiHeadersFn) {
+  async function fetchApi<T>(
+    path: string,
+    orgSlug: string,
+    options?: RequestInit & { auth?: ApiAuthScope },
+  ): Promise<T> {
+    const auth = options?.auth ?? "org";
+    const { auth: _auth, ...fetchOptions } = options ?? {};
+    const headers = await getApiHeaders(orgSlug, auth);
+
+    const res = await fetch(`${API_URL}${path}`, {
+      ...fetchOptions,
+      headers: {
+        ...headers,
+        ...fetchOptions.headers,
+      },
+      credentials: "include",
+      cache: "no-store",
+    });
+
+    if (!res.ok) {
+      let message = `API error: ${res.status} ${res.statusText}`;
+      try {
+        const body = await res.json();
+        if (body?.error) message = body.error;
+      } catch {
+        // ignore
+      }
+      throw new ApiError(res.status, message);
+    }
+
+    if (res.status === 204) {
+      return undefined as T;
+    }
+
+    return res.json();
+  }
+
+  async function fetchWithFallback<T>(
+    path: string,
+    orgSlug: string,
+    fallback: T,
+    options?: RequestInit & { auth?: ApiAuthScope },
+  ): Promise<T> {
+    try {
+      return await fetchApi<T>(path, orgSlug, options);
+    } catch (err) {
+      if (USE_MOCK_FALLBACK) {
+        return fallback;
+      }
+      throw err;
+    }
+  }
+
+  async function fetchOptional<T>(
+    path: string,
+    orgSlug: string,
+    fallback: T,
+    options?: RequestInit,
+  ): Promise<T> {
+    try {
+      return await fetchApi<T>(path, orgSlug, options);
+    } catch (err) {
+      if (USE_MOCK_FALLBACK) {
+        return fallback;
+      }
+      if (err instanceof ApiError && (err.status === 404 || err.status === 401)) {
+        return fallback;
+      }
+      throw err;
+    }
+  }
+
+  async function mutateWithMockNoop(operation: () => Promise<void>): Promise<void> {
+    try {
+      await operation();
+    } catch (err) {
+      if (!USE_MOCK_FALLBACK) {
+        throw err;
+      }
+    }
+  }
+
+  async function getOrganizations(): Promise<Organization[]> {
+    const orgs = await fetchWithFallback<Array<Record<string, unknown>>>(
+      "/api/platform/organizations",
+      "platform",
+      MOCK_ORGS as unknown as Array<Record<string, unknown>>,
+      { auth: "platform" },
+    );
+    return orgs.map((org) =>
+      mapOrganization(org as unknown as Parameters<typeof mapOrganization>[0]),
+    );
+  }
+
+  async function createOrganization(data: {
+    slug: string;
+    name: string;
+    tenant_slug?: string;
+  }): Promise<Organization> {
+    try {
+      const org = await fetchApi<Record<string, unknown>>(
+        "/api/platform/organizations",
+        "platform",
+        {
+          method: "POST",
+          auth: "platform",
+          body: JSON.stringify({
+            ...data,
+            tenant_slug: data.tenant_slug ?? DEFAULT_TENANT_SLUG,
+          }),
+        },
+      );
+      return mapOrganization(org as unknown as Parameters<typeof mapOrganization>[0]);
+    } catch (err) {
+      if (!USE_MOCK_FALLBACK) {
+        throw err;
+      }
+      return {
+        id: `org-${Date.now()}`,
+        slug: data.slug,
+        name: data.name,
+        created_at: new Date().toISOString(),
+        user_count: 0,
+        project_count: 0,
+      };
+    }
+  }
+
+  async function getCurrentUser(orgSlug: string): Promise<User> {
+    const user = await fetchWithFallback<Record<string, unknown>>(
+      "/api/users/me",
+      orgSlug,
+      MOCK_USER as unknown as Record<string, unknown>,
+    );
+    return mapUser(user as unknown as Parameters<typeof mapUser>[0]);
+  }
+
+  async function getProjects(orgSlug: string): Promise<AppProject[]> {
+    const user = await getCurrentUser(orgSlug).catch(() => null);
+    const projects = await fetchWithFallback<Array<Record<string, unknown>>>(
+      "/api/projects",
+      orgSlug,
+      MOCK_PROJECTS as unknown as Array<Record<string, unknown>>,
+    );
+    return projects.map((project) =>
+      mapProject(project as unknown as Parameters<typeof mapProject>[0], {
+        owner: user?.name ?? "",
+      }),
+    );
+  }
+
+  async function getProject(
+    orgSlug: string,
+    projectId: string,
+  ): Promise<AppProject | null> {
+    const fallback = MOCK_PROJECTS.find((p) => p.id === projectId) ?? null;
+    try {
+      const user = await getCurrentUser(orgSlug).catch(() => null);
+      const project = await fetchApi<Record<string, unknown>>(
+        `/api/projects/${projectId}`,
+        orgSlug,
+      );
+      return mapProject(project as unknown as Parameters<typeof mapProject>[0], {
+        owner: user?.name ?? "",
+      });
+    } catch (err) {
+      if (USE_MOCK_FALLBACK) {
+        return fallback;
+      }
+      throw err;
+    }
+  }
+
+  async function getTrendingProjects(orgSlug: string): Promise<AppProject[]> {
+    const projects = await getProjects(orgSlug);
+    return [...projects].sort((a, b) => b.stars - a.stars).slice(0, 3);
+  }
+
+  async function getLatestProjects(orgSlug: string): Promise<AppProject[]> {
+    const projects = await getProjects(orgSlug);
+    return [...projects]
+      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+      .slice(0, 3);
+  }
+
+  async function getPopularProjects(orgSlug: string): Promise<AppProject[]> {
+    const projects = await getProjects(orgSlug);
+    return [...projects].sort((a, b) => b.composite_score - a.composite_score).slice(0, 3);
+  }
+
+  async function getOrgToolsProjects(orgSlug: string): Promise<AppProject[]> {
+    const projects = await getProjects(orgSlug);
+    return projects.filter((p) => p.org_approved);
+  }
+
+  async function getActivity(orgSlug: string): Promise<ActivityItem[]> {
+    return fetchOptional(`/api/activity`, orgSlug, USE_MOCK_FALLBACK ? MOCK_ACTIVITY : []);
+  }
+
+  async function getContributors(orgSlug: string): Promise<Contributor[]> {
+    return fetchOptional(
+      `/api/leaderboard/contributors`,
+      orgSlug,
+      USE_MOCK_FALLBACK ? MOCK_CONTRIBUTORS : [],
+    );
+  }
+
+  async function getTopApps(orgSlug: string): Promise<AppProject[]> {
+    const projects = await getProjects(orgSlug);
+    return [...projects].sort((a, b) => b.composite_score - a.composite_score).slice(0, 5);
+  }
+
+  async function updateUserPreferences(
+    orgSlug: string,
+    preferences: { theme_preference: User["theme_preference"] },
+  ): Promise<void> {
+    if (USE_MOCK_FALLBACK) {
+      return;
+    }
+
+    try {
+      const res = await fetch(`${API_URL}/api/users/me/preferences`, {
+        method: "PATCH",
+        headers: await getApiHeaders(orgSlug),
+        credentials: "include",
+        body: JSON.stringify({
+          theme_preference: preferences.theme_preference ?? "system",
+        }),
+      });
+
+      if (!res.ok) {
+        console.warn("Failed to save theme preference:", res.status, res.statusText);
+      }
+    } catch (err) {
+      console.warn("Failed to save theme preference:", err);
+    }
+  }
+
+  async function getUserProjects(orgSlug: string): Promise<AppProject[]> {
+    const user = await getCurrentUser(orgSlug);
+    const projects = await getProjects(orgSlug);
+    return projects.filter((p) => !p.owner || p.owner === user.name);
+  }
+
+  async function getDeployments(
+    orgSlug: string,
+    _projectId: string,
+  ): Promise<Deployment[]> {
+    return fetchOptional(
+      `/api/deployments`,
+      orgSlug,
+      USE_MOCK_FALLBACK ? MOCK_DEPLOYMENTS : [],
+    );
+  }
+
+  async function getFileTree(
+    orgSlug: string,
+    _projectId: string,
+  ): Promise<FileNode[]> {
+    return fetchOptional(
+      `/api/files`,
+      orgSlug,
+      USE_MOCK_FALLBACK ? MOCK_FILE_TREE : [],
+    );
+  }
+
+  async function getApiKeys(orgSlug: string): Promise<ApiKey[]> {
+    const data = await fetchOptional<{ api_keys: Array<Record<string, unknown>> }>(
+      "/api/admin/api-keys",
+      orgSlug,
+      {
+        api_keys: USE_MOCK_FALLBACK
+          ? (MOCK_API_KEYS as unknown as Array<Record<string, unknown>>)
+          : [],
+      },
+    );
+    return (data.api_keys ?? []).map((key) =>
+      mapApiKey(key as unknown as Parameters<typeof mapApiKey>[0]),
+    );
+  }
+
+  async function createApiKey(orgSlug: string, name: string): Promise<ApiKey> {
+    try {
+      const key = await fetchApi<Record<string, unknown>>(`/api/admin/api-keys`, orgSlug, {
+        method: "POST",
+        body: JSON.stringify({ name }),
+      });
+      return mapApiKey(key as unknown as Parameters<typeof mapApiKey>[0]);
+    } catch (err) {
+      if (!USE_MOCK_FALLBACK) {
+        throw err;
+      }
+      return {
+        id: `key-${Date.now()}`,
+        name,
+        prefix: `gv_live_${Math.random().toString(36).slice(2, 8)}`,
+        created_at: new Date().toISOString(),
+      };
+    }
+  }
+
+  async function revokeApiKey(orgSlug: string, keyId: string): Promise<void> {
+    await mutateWithMockNoop(() =>
+      fetchApi(`/api/admin/api-keys/${keyId}`, orgSlug, {
+        method: "DELETE",
+      }),
+    );
+  }
+
+  async function getRulesYaml(orgSlug: string): Promise<string> {
+    const data = await fetchOptional<{
+      rulesets: Array<{ name: string; version: string; rules: unknown }>;
+    }>("/api/admin/rulesets", orgSlug, { rulesets: [] });
+    if (data.rulesets.length > 0) {
+      return rulesetsToYaml(data.rulesets);
+    }
+    return USE_MOCK_FALLBACK ? MOCK_RULES_YAML : "# No rulesets configured yet\n";
+  }
+
+  async function saveRulesYaml(orgSlug: string, yaml: string): Promise<void> {
+    await mutateWithMockNoop(async () => {
+      let rules: Record<string, unknown> = {};
+      try {
+        rules = JSON.parse(yaml) as Record<string, unknown>;
+      } catch {
+        rules = { raw: yaml };
+      }
+      await fetchApi("/api/admin/rulesets", orgSlug, {
+        method: "POST",
+        body: JSON.stringify({ name: "Default Rules", version: "1.0", rules }),
+      });
+    });
+  }
+
+  async function getOrgConfig(orgSlug: string): Promise<Record<string, unknown>> {
+    const data = await fetchOptional<{ settings: Array<{ key: string; value: unknown }> }>(
+      "/api/admin/settings",
+      orgSlug,
+      { settings: [] },
+    );
+    const settings = Object.fromEntries(data.settings.map((s) => [s.key, s.value]));
+    return {
+      name: orgSlug,
+      slug: orgSlug,
+      sso_enabled: false,
+      github_app_installed: true,
+      argocd_url: process.env.NEXT_PUBLIC_ARGOCD_URL ?? "http://argocd.goodvibez.local",
+      ...settings,
+    };
+  }
+
+  async function getOrgUsers(orgSlug: string): Promise<OrgUserRecord[]> {
+    const data = await fetchApi<{ users: OrgUserRecord[] }>("/api/admin/users", orgSlug);
+    return data.users;
+  }
+
+  async function createOrgUser(
+    orgSlug: string,
+    body: {
+      email: string;
+      display_name: string;
+      password: string;
+      role: string;
+    },
+  ): Promise<OrgUserRecord> {
+    return fetchApi<OrgUserRecord>("/api/admin/users", orgSlug, {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
+  }
+
+  async function updateOrgUser(
+    orgSlug: string,
+    userId: string,
+    body: {
+      display_name?: string;
+      role?: string;
+      is_active?: boolean;
+      password?: string;
+    },
+  ): Promise<OrgUserRecord> {
+    return fetchApi<OrgUserRecord>(`/api/admin/users/${userId}`, orgSlug, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    });
+  }
+
+  return {
+    getOrganizations,
+    createOrganization,
+    getProjects,
+    getProject,
+    getTrendingProjects,
+    getLatestProjects,
+    getPopularProjects,
+    getOrgToolsProjects,
+    getActivity,
+    getContributors,
+    getTopApps,
+    getCurrentUser,
+    updateUserPreferences,
+    getUserProjects,
+    getDeployments,
+    getFileTree,
+    getApiKeys,
+    createApiKey,
+    revokeApiKey,
+    getRulesYaml,
+    saveRulesYaml,
+    getOrgConfig,
+    getOrgUsers,
+    createOrgUser,
+    updateOrgUser,
+  };
+}
+
+export type { ThemePreference };
+
+export interface OrgUserRecord {
+  id: string;
+  email: string;
+  display_name: string;
+  role: string;
+  is_active: boolean;
+  has_password: boolean;
+}
