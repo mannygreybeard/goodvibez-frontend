@@ -29,6 +29,9 @@ export interface AppProject {
   created_by?: string;
   stars: number;
   composite_score: number;
+  security_score?: number;
+  pipeline_score?: number;
+  community_score?: number;
   pipeline_status: "success" | "running" | "failed" | "pending";
   org_approved?: boolean;
   can_delete?: boolean;
@@ -40,11 +43,11 @@ export interface AppProject {
 }
 
 export interface ScoreBadge {
-  type: "pipeline" | "community" | "composite";
+  type: "security" | "pipeline" | "community" | "composite";
   label: string;
   value: number;
   max: number;
-  color: "green" | "blue" | "amber";
+  color: "rose" | "green" | "blue" | "amber";
 }
 
 export interface ActivityItem {
@@ -354,11 +357,17 @@ deployment:
 `;
 
 export function getProjectScores(project: AppProject): ScoreBadge[] {
-  const pipeline = project.pipeline_status === "success" ? 95 : project.pipeline_status === "running" ? 60 : 40;
-  const community = Math.min(100, project.stars * 2);
+  const pipeline =
+    project.pipeline_score ??
+    (project.pipeline_status === "success" ? 95 : project.pipeline_status === "running" ? 60 : 40);
+  const community = project.community_score ?? Math.min(100, project.stars * 2);
+  const security = project.security_score ?? 0;
+  const composite = project.composite_score ?? 0;
+
   return [
+    { type: "security", label: "Security", value: security, max: 100, color: "rose" },
     { type: "pipeline", label: "Pipeline", value: pipeline, max: 100, color: "green" },
     { type: "community", label: "Community", value: community, max: 100, color: "blue" },
-    { type: "composite", label: "Composite", value: project.composite_score, max: 100, color: "amber" },
+    { type: "composite", label: "Composite", value: composite, max: 100, color: "amber" },
   ];
 }
