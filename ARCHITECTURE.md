@@ -36,6 +36,8 @@ Wrapped by `app/(org)/layout.tsx` which provides:
 
 **Navigation (header, lg+):** Dashboard, App Library, Org Tools, Leaderboard. Admins get a gear icon (`/admin`) in the header utility area. MCP Docs linked via book icon.
 
+**Org Admin (`/admin`):** Full-bleed layout with left sidebar navigation (`config-tabs.tsx`) — General, Security, Resources, Rules, Templates, Prompts, SSO, Integrations, Users. Rules tab (`rules-manager.tsx`) provides JSON editing, version history with auto-generated change notes, JSON diff review vs active, and rollback.
+
 ### `(platform)` — Super Admin
 
 Platform-level org provisioning at `/admin` (intended for `admin.goodvibez.app`).
@@ -54,7 +56,7 @@ Pages fetch data via `lib/api-client.ts` in Server Components. The API client:
 
 ### Client Components
 
-Interactive features (API key CRUD, org creation, YAML editor) use TanStack Query with the same API client functions.
+Interactive features (API key CRUD, org rules versioning, org creation) use TanStack Query with the same API client functions.
 
 ### Org Context
 
@@ -74,7 +76,7 @@ components/
 ├── app-library/  # app-library-view, library-section, library-search, library-app-card, vote-buttons
 ├── marketplace/  # app-card (shared card component)
 ├── projects/     # code-browser, score-badges, argocd-status
-├── admin/        # config-tabs, prompts-manager, yaml-editor, platform-admin
+├── admin/        # config-tabs (sidebar layout), rules-manager, rules-json-diff, prompts-manager, platform-admin
 ├── docs/         # agent-workflow-guide, example-prompts-grid
 ├── leaderboard/  # contributors-list
 └── settings/     # users-manager (Org Admin); api-keys-manager (profile menu)
@@ -111,5 +113,4 @@ Projects show three score badges:
 
 - httpOnly cookies set by the API on login (stronger XSS resistance)
 - Real-time deployment status via WebSocket/SSE
-- Monaco editor replacing textarea YAML editor
 - i18n for multi-language orgs

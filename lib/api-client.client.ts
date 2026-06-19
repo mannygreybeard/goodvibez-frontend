@@ -37,6 +37,11 @@ export const {
   getMyApiKeys,
   createMyApiKey,
   revokeMyApiKey,
+  getCurrentRules,
+  getRulesHistory,
+  getRulesRevision,
+  saveRules,
+  rollbackRules,
   getRulesYaml,
   saveRulesYaml,
   getPrompts,
@@ -51,4 +56,4 @@ export const {
   updateOrgUser,
 } = createApiClient(getClientApiHeaders);
 
-export type { ThemePreference, OrgUserRecord, PromptRecord } from "./api-create-client";
+export type { ThemePreference, OrgUserRecord, PromptRecord, RulesetRecord, RulesetHistoryRecord } from "./api-create-client";

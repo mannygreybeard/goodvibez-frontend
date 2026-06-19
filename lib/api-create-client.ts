@@ -27,7 +27,7 @@ import {
   mapOrganization,
   mapProject,
   mapUser,
-  rulesetsToYaml,
+  rulesToEditorText,
 } from "./api-mappers";
 import {
   sortLatestProjects,
@@ -602,29 +602,58 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
     );
   }
 
-  async function getRulesYaml(orgSlug: string): Promise<string> {
-    const data = await fetchOptional<{
-      rulesets: Array<{ name: string; version: string; rules: unknown }>;
-    }>("/api/admin/rulesets", orgSlug, { rulesets: [] });
-    if (data.rulesets.length > 0) {
-      return rulesetsToYaml(data.rulesets);
-    }
-    return USE_MOCK_FALLBACK ? MOCK_RULES_YAML : "# No rulesets configured yet\n";
+  async function getCurrentRules(orgSlug: string): Promise<RulesetRecord | null> {
+    const data = await fetchOptional<{ ruleset: RulesetRecord | null }>(
+      "/api/admin/rulesets/current",
+      orgSlug,
+      { ruleset: null },
+    );
+    return data.ruleset;
   }
 
-  async function saveRulesYaml(orgSlug: string, yaml: string): Promise<void> {
-    await mutateWithMockNoop(async () => {
-      let rules: Record<string, unknown> = {};
-      try {
-        rules = JSON.parse(yaml) as Record<string, unknown>;
-      } catch {
-        rules = { raw: yaml };
-      }
-      await fetchApi("/api/admin/rulesets", orgSlug, {
-        method: "POST",
-        body: JSON.stringify({ name: "Default Rules", version: "1.0", rules }),
-      });
+  async function getRulesHistory(orgSlug: string): Promise<RulesetHistoryRecord[]> {
+    const data = await fetchOptional<{ history: RulesetHistoryRecord[] }>(
+      "/api/admin/rulesets/history",
+      orgSlug,
+      { history: [] },
+    );
+    return data.history;
+  }
+
+  async function getRulesRevision(orgSlug: string, revision: number): Promise<RulesetRecord> {
+    const data = await fetchApi<{ ruleset: RulesetRecord }>(
+      `/api/admin/rulesets/${revision}`,
+      orgSlug,
+    );
+    return data.ruleset;
+  }
+
+  async function saveRules(orgSlug: string, rules: Record<string, unknown>): Promise<RulesetRecord> {
+    return fetchApi<RulesetRecord>("/api/admin/rulesets", orgSlug, {
+      method: "POST",
+      body: JSON.stringify({ rules }),
     });
+  }
+
+  async function rollbackRules(orgSlug: string, revision: number): Promise<RulesetRecord> {
+    return fetchApi<RulesetRecord>(`/api/admin/rulesets/${revision}/rollback`, orgSlug, {
+      method: "POST",
+    });
+  }
+
+  /** @deprecated Use getCurrentRules */
+  async function getRulesYaml(orgSlug: string): Promise<string> {
+    const current = await getCurrentRules(orgSlug);
+    if (current?.rules) {
+      return rulesToEditorText(current.rules);
+    }
+    return USE_MOCK_FALLBACK ? MOCK_RULES_YAML : "{\n  \n}\n";
+  }
+
+  /** @deprecated Use saveRules */
+  async function saveRulesYaml(orgSlug: string, yaml: string): Promise<void> {
+    const rules = JSON.parse(yaml) as Record<string, unknown>;
+    await saveRules(orgSlug, rules);
   }
 
   async function getPrompts(
@@ -774,6 +803,11 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
     getMyApiKeys,
     createMyApiKey,
     revokeMyApiKey,
+    getCurrentRules,
+    getRulesHistory,
+    getRulesRevision,
+    saveRules,
+    rollbackRules,
     getRulesYaml,
     saveRulesYaml,
     getPrompts,
@@ -789,7 +823,32 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
   };
 }
 
-export type { ThemePreference };
+export interface RulesetRecord {
+  id: string;
+  name: string;
+  version: string;
+  revision: number;
+  is_active: boolean;
+  source: string;
+  created_at: string | null;
+  created_by: string | null;
+  restored_from_revision: number | null;
+  change_note: string | null;
+  rules?: Record<string, unknown>;
+}
+
+export interface RulesetHistoryRecord {
+  id: string;
+  name: string;
+  version: string;
+  revision: number;
+  is_active: boolean;
+  source: string;
+  created_at: string | null;
+  created_by: string | null;
+  restored_from_revision: number | null;
+  change_note: string | null;
+}
 
 export interface OrgUserRecord {
   id: string;
@@ -799,3 +858,5 @@ export interface OrgUserRecord {
   is_active: boolean;
   has_password: boolean;
 }
+
+export type { ThemePreference };

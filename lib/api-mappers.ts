@@ -165,13 +165,15 @@ export function mapApiKey(key: BackendApiKey): ApiKey {
   };
 }
 
+export function rulesToEditorText(rules: unknown): string {
+  return `${JSON.stringify(rules, null, 2)}\n`;
+}
+
+/** @deprecated Use rulesToEditorText */
 export function rulesetsToYaml(rulesets: Array<{ name: string; version: string; rules: unknown }>): string {
   if (rulesets.length === 0) {
-    return "# No rulesets configured yet\n";
+    return "{\n  \n}\n";
   }
   const active = rulesets[0];
-  return [
-    `# ${active.name} v${active.version}`,
-    JSON.stringify(active.rules, null, 2),
-  ].join("\n");
+  return rulesToEditorText(active.rules);
 }
