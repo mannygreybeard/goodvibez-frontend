@@ -12,6 +12,7 @@ import {
 } from "@/lib/api-client.client";
 import type { RulesetHistoryRecord } from "@/lib/api-create-client";
 import { rulesToEditorText } from "@/lib/api-mappers";
+import { deepEqual } from "@/lib/settings-diff";
 import { RulesJsonDiff } from "@/components/admin/rules-json-diff";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
@@ -78,6 +79,22 @@ export function RulesManager({ orgSlug }: RulesManagerProps) {
     }
     return "{\n  \n}\n";
   }, [currentQuery.data?.rules, editorValue]);
+
+  const { isDirty, hasValidJson } = useMemo(() => {
+    try {
+      const parsed = JSON.parse(displayedValue) as unknown;
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        return { isDirty: false, hasValidJson: false };
+      }
+      const saved = currentQuery.data?.rules ?? {};
+      return {
+        isDirty: !deepEqual(parsed, saved),
+        hasValidJson: true,
+      };
+    } catch {
+      return { isDirty: false, hasValidJson: false };
+    }
+  }, [currentQuery.data?.rules, displayedValue]);
 
   const saveMutation = useMutation({
     mutationFn: (rules: Record<string, unknown>) => saveRules(orgSlug, rules),
@@ -157,7 +174,11 @@ export function RulesManager({ orgSlug }: RulesManagerProps) {
           disabled={currentQuery.isPending || saveMutation.isPending}
         />
         <div className="flex flex-wrap items-center gap-3">
-          <Button variant="vibe" onClick={handleSave} disabled={saveMutation.isPending}>
+          <Button
+            variant="vibe"
+            onClick={handleSave}
+            disabled={saveMutation.isPending || !isDirty || !hasValidJson}
+          >
             <Save className="h-4 w-4" />
             Save Rules
           </Button>

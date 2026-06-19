@@ -2,6 +2,7 @@
 
 import {
   Building2,
+  BarChart3,
   Code2,
   FileCode2,
   GitBranch,
@@ -22,6 +23,8 @@ import { CiTemplatesRepoCard } from "@/components/admin/ci-templates-repo-card";
 import { UsersManager } from "@/components/settings/users-manager";
 import { RulesManager } from "./rules-manager";
 import { PromptsManager } from "./prompts-manager";
+import { ScoringWeightsManager } from "./scoring-weights-manager";
+import { SecuritySettingsManager } from "./security-settings-manager";
 import { cn } from "@/lib/utils";
 import type { PromptRecord } from "@/lib/api-create-client";
 
@@ -70,6 +73,12 @@ const navSections: NavSection[] = [
         label: "Resources",
         description: "CPU, memory, and replica limits for citizen apps.",
         icon: Code2,
+      },
+      {
+        value: "scoring",
+        label: "Scoring",
+        description: "Composite score weights for Security, Pipeline, and Community.",
+        icon: BarChart3,
       },
       {
         value: "rules",
@@ -193,24 +202,9 @@ export function ConfigTabs({
               </div>
             )}
 
-            {item.value === "security" && (
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="rounded-lg border p-4">
-                  <p className="font-medium">SAST Scanning</p>
-                  <p className="text-sm text-muted-foreground">Required on all submissions</p>
-                  <Badge variant="success" className="mt-2">
-                    Enabled
-                  </Badge>
-                </div>
-                <div className="rounded-lg border p-4">
-                  <p className="font-medium">Secrets Detection</p>
-                  <p className="text-sm text-muted-foreground">Block commits with secrets</p>
-                  <Badge variant="success" className="mt-2">
-                    Enabled
-                  </Badge>
-                </div>
-              </div>
-            )}
+            {item.value === "security" && <SecuritySettingsManager orgSlug={orgSlug} />}
+
+            {item.value === "scoring" && <ScoringWeightsManager orgSlug={orgSlug} />}
 
             {item.value === "resources" && (
               <div className="grid gap-4 sm:grid-cols-3">

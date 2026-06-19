@@ -45,6 +45,7 @@ export function PromptsManager({ orgSlug, initialPrompts }: PromptsManagerProps)
   }, [prompts]);
 
   const selected = prompts.find((p) => p.slug === selectedSlug);
+  const isDirty = draft !== (selected?.content ?? "");
 
   const selectPrompt = (prompt: PromptRecord) => {
     setSelectedSlug(prompt.slug);
@@ -130,7 +131,7 @@ export function PromptsManager({ orgSlug, initialPrompts }: PromptsManagerProps)
               spellCheck={false}
             />
             <div className="flex flex-wrap items-center gap-3">
-              <Button variant="vibe" onClick={handleSave}>
+              <Button variant="vibe" onClick={handleSave} disabled={!isDirty}>
                 <Save className="h-4 w-4" />
                 Save prompt
               </Button>

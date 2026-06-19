@@ -25,6 +25,10 @@ interface BackendProjectSummary {
   created_at?: string | null;
   updated_at?: string | null;
   latest_composite_score?: number | null;
+  security_score?: number | null;
+  pipeline_score?: number | null;
+  community_score?: number | null;
+  composite_score?: number | null;
   is_owner?: boolean;
   thumbs_up?: number;
   thumbs_down?: number;
@@ -92,7 +96,7 @@ export function mapProject(
   extras?: Partial<AppProject>,
 ): AppProject {
   const detail = project as BackendProjectDetail;
-  const score = detail.latest_composite_score ?? 0;
+  const composite = detail.composite_score ?? detail.latest_composite_score ?? 0;
   const pipelineStatus =
     project.status === "active"
       ? "success"
@@ -120,7 +124,10 @@ export function mapProject(
     thumbs_up: thumbsUp,
     thumbs_down: thumbsDown,
     user_vote: normalizedVote,
-    composite_score: score,
+    composite_score: composite,
+    security_score: detail.security_score ?? undefined,
+    pipeline_score: detail.pipeline_score ?? undefined,
+    community_score: detail.community_score ?? undefined,
     pipeline_status: pipelineStatus,
     org_approved: extras?.org_approved ?? false,
     can_delete: detail.can_delete ?? extras?.can_delete ?? false,

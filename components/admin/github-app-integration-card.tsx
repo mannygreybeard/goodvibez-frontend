@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Settings, X } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getOrgConfig, updateOrgSetting } from "@/lib/api-client.client";
+import { deepEqual } from "@/lib/settings-diff";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -67,6 +68,15 @@ export function GithubAppIntegrationCard({ orgSlug, installed }: GithubAppIntegr
     queryKey: ["org-config", orgSlug],
     queryFn: () => getOrgConfig(orgSlug),
   });
+
+  const savedGithubOrg = readGithubOrgName(config);
+  const savedTags = readRepoTags(config);
+  const isDirty = useMemo(
+    () =>
+      githubOrg.trim() !== savedGithubOrg ||
+      !deepEqual([...tags].sort(), [...savedTags].sort()),
+    [githubOrg, savedGithubOrg, savedTags, tags],
+  );
 
   useEffect(() => {
     if (!dialogOpen) return;
@@ -257,7 +267,7 @@ export function GithubAppIntegrationCard({ orgSlug, installed }: GithubAppIntegr
             <Button
               type="button"
               onClick={handleSave}
-              disabled={isLoading || saveMutation.isPending}
+              disabled={isLoading || saveMutation.isPending || !isDirty}
             >
               {saveMutation.isPending ? "Saving…" : "Save"}
             </Button>

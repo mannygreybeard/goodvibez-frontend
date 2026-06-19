@@ -769,6 +769,20 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
     });
   }
 
+  async function getProjectScores(
+    orgSlug: string,
+    projectId: string,
+  ): Promise<ProjectScoresResponse> {
+    return fetchApi<ProjectScoresResponse>(`/api/projects/${projectId}/scores`, orgSlug);
+  }
+
+  async function getProjectSecurity(
+    orgSlug: string,
+    projectId: string,
+  ): Promise<ProjectSecurityResponse> {
+    return fetchApi<ProjectSecurityResponse>(`/api/projects/${projectId}/security`, orgSlug);
+  }
+
   return {
     getOrganizations,
     getAccessibleOrganizations,
@@ -778,6 +792,8 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
     getLibraryProjects,
     getProject,
     deleteProject,
+    getProjectScores,
+    getProjectSecurity,
     castVote,
     removeVote,
     getTrendingProjects,
@@ -857,6 +873,44 @@ export interface OrgUserRecord {
   role: string;
   is_active: boolean;
   has_password: boolean;
+}
+
+export interface ProjectScoresResponse {
+  current: {
+    security_score: number | null;
+    pipeline_score: number | null;
+    community_score: number | null;
+    composite_score: number | null;
+  };
+  history: Array<{
+    computed_at: string | null;
+    security_score: number | null;
+    pipeline_score: number | null;
+    community_score: number | null;
+    composite_score: number | null;
+  }>;
+}
+
+export interface SecurityFinding {
+  tool: string;
+  category: string;
+  severity: string;
+  rule_id: string;
+  file: string;
+  line: number | null;
+  message: string;
+}
+
+export interface ProjectSecurityResponse {
+  project_id: string;
+  project_name: string;
+  submission_id: string | null;
+  scanned_at: string | null;
+  security_score: number | null;
+  composite_score: number | null;
+  findings: SecurityFinding[];
+  agent_report_markdown: string;
+  report: Record<string, unknown>;
 }
 
 export type { ThemePreference };

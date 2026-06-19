@@ -12,6 +12,8 @@ export const {
   getLibraryProjects,
   getProject,
   deleteProject,
+  getProjectScores,
+  getProjectSecurity,
   getTrendingProjects,
   getLatestProjects,
   getPopularProjects,

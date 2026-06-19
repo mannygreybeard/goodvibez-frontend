@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, PlugZap } from "lucide-react";
 import { getOrgConfig, testCiTemplatesRepo, updateOrgSetting } from "@/lib/api-client.client";
+import { deepEqual } from "@/lib/settings-diff";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -57,6 +58,18 @@ function readCiTemplatesRepo(config: Record<string, unknown> | undefined): CiTem
   };
 }
 
+function normalizeCiTemplatesRepo(value: CiTemplatesRepoValue): CiTemplatesRepoValue {
+  return {
+    repo: value.repo.trim(),
+    branch: value.branch.trim() || "main",
+    workflows_path: value.workflows_path.trim() || "caller",
+    scaffold_path: value.scaffold_path.trim() || "templates/k8s",
+    reusable_workflow_ref: value.reusable_workflow_ref.trim() || value.branch.trim() || "main",
+    cluster_state_repo: value.cluster_state_repo.trim(),
+    citizen_namespace: value.citizen_namespace.trim() || "citizen",
+  };
+}
+
 interface CiTemplatesRepoCardProps {
   orgSlug: string;
 }
@@ -78,6 +91,10 @@ export function CiTemplatesRepoCard({ orgSlug }: CiTemplatesRepoCardProps) {
 
   const current = readCiTemplatesRepo(config);
   const isConfigured = Boolean(current.repo && current.cluster_state_repo);
+  const isDirty = useMemo(
+    () => !deepEqual(normalizeCiTemplatesRepo(form), current),
+    [current, form],
+  );
 
   useEffect(() => {
     if (!dialogOpen) return;
@@ -122,24 +139,16 @@ export function CiTemplatesRepoCard({ orgSlug }: CiTemplatesRepoCardProps) {
   });
 
   const handleSave = () => {
-    if (!form.repo.trim()) {
+    const normalized = normalizeCiTemplatesRepo(form);
+    if (!normalized.repo) {
       setError("Repository (owner/name) is required.");
       return;
     }
-    if (!form.cluster_state_repo.trim()) {
+    if (!normalized.cluster_state_repo) {
       setError("Cluster-state repository is required.");
       return;
     }
-    saveMutation.mutate({
-      ...form,
-      repo: form.repo.trim(),
-      branch: form.branch.trim() || "main",
-      workflows_path: form.workflows_path.trim() || "caller",
-      scaffold_path: form.scaffold_path.trim() || "templates/k8s",
-      reusable_workflow_ref: form.reusable_workflow_ref.trim() || form.branch.trim() || "main",
-      cluster_state_repo: form.cluster_state_repo.trim(),
-      citizen_namespace: form.citizen_namespace.trim() || "citizen",
-    });
+    saveMutation.mutate(normalized);
   };
 
   return (
@@ -288,7 +297,7 @@ export function CiTemplatesRepoCard({ orgSlug }: CiTemplatesRepoCardProps) {
               <Button variant="outline" onClick={() => setDialogOpen(false)}>
                 Cancel
               </Button>
-              <Button onClick={handleSave} disabled={saveMutation.isPending}>
+              <Button onClick={handleSave} disabled={saveMutation.isPending || !isDirty}>
                 {saveMutation.isPending ? "Saving…" : "Save"}
               </Button>
             </div>

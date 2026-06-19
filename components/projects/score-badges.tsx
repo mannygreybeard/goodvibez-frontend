@@ -9,6 +9,7 @@ const colorMap = {
   green: "border-vibe-green/30 bg-vibe-green/10 text-vibe-green",
   blue: "border-vibe-blue/30 bg-vibe-blue/10 text-vibe-blue",
   amber: "border-amber-500/30 bg-amber-500/10 text-amber-600",
+  rose: "border-rose-500/30 bg-rose-500/10 text-rose-600",
 };
 
 export function ScoreBadges({ scores }: ScoreBadgesProps) {
