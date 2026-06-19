@@ -31,9 +31,10 @@ GoodVibez Frontend is a Next.js 15 App Router application serving multi-tenant o
 ### `(org)` — Tenant UI
 
 Wrapped by `app/(org)/layout.tsx` which provides:
-- Header with org switcher
-- Sidebar navigation
+- Header with org switcher, centered nav, theme/display preferences, profile menu
 - Org context from subdomain (or `NEXT_PUBLIC_ORG_SLUG`)
+
+**Navigation (header, lg+):** Dashboard, App Library, Org Tools, Leaderboard. Admins get a gear icon (`/admin`) in the header utility area. MCP Docs linked via book icon.
 
 ### `(platform)` — Super Admin
 
@@ -69,11 +70,14 @@ All API requests include `X-Org-Slug` header.
 ```
 components/
 ├── ui/           # shadcn primitives (button, card, tabs, dialog, etc.)
-├── layout/       # header, sidebar, org-switcher
-├── marketplace/  # app-card, trending-section
+├── layout/       # app-header, header-nav, org-switcher, user-profile-menu
+├── app-library/  # library-section, library-app-card, vote-buttons
+├── marketplace/  # app-card (shared card component)
 ├── projects/     # code-browser, score-badges, argocd-status
-├── admin/        # config-tabs, yaml-editor, platform-admin
-└── settings/     # api-keys-manager
+├── admin/        # config-tabs, prompts-manager, yaml-editor, platform-admin
+├── docs/         # agent-workflow-guide, example-prompts-grid
+├── leaderboard/  # contributors-list
+└── settings/     # users-manager (Org Admin); api-keys-manager (profile menu)
 ```
 
 ## Styling
@@ -92,7 +96,9 @@ components/
 
 Demo mode (`NEXT_PUBLIC_APP_ENV=demo`) skips middleware auth and enables mock API fallbacks.
 
-Org admins manage users (create, reset password, deactivate) at **Settings → Users**.
+Org admins manage users (create, reset password, deactivate) at **Org Admin → Users**.
+
+Personal profile (name, avatar) and API keys are in the **header profile menu** (avatar click). Display preferences (nav size, colored icons) are in the **theme dropdown**.
 
 ## Scoring Display
 

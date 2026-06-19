@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
+import { DisplayPreferencesProvider } from "@/components/providers/display-preferences-provider";
 import { QueryProvider } from "@/components/providers/query-provider";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 
@@ -25,7 +26,9 @@ export default function RootLayout({
           enableSystem
           storageKey="goodvibez-theme"
         >
-          <QueryProvider>{children}</QueryProvider>
+          <DisplayPreferencesProvider>
+            <QueryProvider>{children}</QueryProvider>
+          </DisplayPreferencesProvider>
         </ThemeProvider>
       </body>
     </html>

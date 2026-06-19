@@ -36,15 +36,16 @@ Use `.env.demo.local.example` for demo mode or `.env.development.local.example` 
 | Route | Description |
 |-------|-------------|
 | `/auth/login` | Email/password sign-in + SSO when configured |
-| `/dashboard` | User apps, activity, quick actions |
-| `/marketplace` | Trending, latest, popular app cards |
+| `/dashboard` | User-owned apps, activity, quick actions |
+| `/app-library` | Trending, latest, popular apps in three vertical columns |
 | `/projects/[id]` | Project detail with scores, code, deployments |
 | `/org-tools` | Org-approved promoted apps |
 | `/leaderboard` | Top contributors and apps |
-| `/admin` | Org admin config tabs |
-| `/settings` | API keys and user management (admins) |
-| `/docs/mcp` | MCP agent setup guide |
+| `/admin` | Org admin config tabs (General, Prompts, Users, Integrations, …) |
+| `/docs/mcp` | MCP agent workflow, tools, and copyable example prompts |
 | `/platform-admin` | Platform super-admin org management (also served at `admin.goodvibez.app`) |
+
+Legacy `/marketplace` redirects to `/app-library`.
 
 ## Multi-Tenancy
 

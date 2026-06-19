@@ -7,6 +7,8 @@ export const {
   getOrganizations,
   createOrganization,
   getProjects,
+  getMyProjects,
+  getLibraryProjects,
   getProject,
   deleteProject,
   getTrendingProjects,
@@ -26,6 +28,10 @@ export const {
   revokeApiKey,
   getRulesYaml,
   saveRulesYaml,
+  getPrompts,
+  getAdminPrompts,
+  updatePrompt,
+  resetPrompt,
   getOrgConfig,
 } = createApiClient(getServerApiHeaders);
 

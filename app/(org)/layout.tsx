@@ -24,8 +24,16 @@ export default async function OrgLayout({
     <OrgChrome
       orgSlug={org.slug}
       orgName={org.displayName}
-      userName={user.name}
-      userAvatar={user.avatar_url}
+      user={{
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        avatar_url: user.avatar_url,
+        first_name: user.first_name,
+        last_name: user.last_name,
+        profile_editable: user.profile_editable,
+        oauth_provider: user.oauth_provider,
+      }}
       isAdmin={user.role === "admin"}
       serverPreference={USE_MOCK_FALLBACK ? undefined : user.theme_preference}
     >

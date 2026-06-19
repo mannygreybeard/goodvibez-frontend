@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { Github, Star, User } from "lucide-react";
+import { Github, ThumbsUp, User } from "lucide-react";
 import { getOrgContext } from "@/lib/org-context";
 import {
   getProject,
@@ -11,6 +11,7 @@ import { ScoreBadges } from "@/components/projects/score-badges";
 import { CodeBrowser } from "@/components/projects/code-browser";
 import { ArgoCdStatus } from "@/components/projects/argocd-status";
 import { ProjectDeleteButton } from "@/components/projects/project-delete-button";
+import { ProjectVoteSection } from "@/components/app-library/project-vote-section";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -26,9 +27,11 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
 
   if (!project) notFound();
 
+  const isOwner = project.is_owner === true;
+
   const [deployments, files] = await Promise.all([
-    getDeployments(org.slug, id),
-    getFileTree(org.slug, id),
+    isOwner ? getDeployments(org.slug, id) : Promise.resolve([]),
+    isOwner ? getFileTree(org.slug, id) : Promise.resolve([]),
   ]);
 
   const scores = getProjectScores(project);
@@ -67,10 +70,20 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
             {project.owner}
           </span>
           <span className="flex items-center gap-1">
-            <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
-            {project.stars} stars
+            <ThumbsUp className="h-4 w-4" />
+            {project.thumbs_up} up
           </span>
           <span>Updated {new Date(project.updated_at).toLocaleDateString()}</span>
+        </div>
+        <div className="mt-4">
+          <ProjectVoteSection
+            orgSlug={org.slug}
+            projectId={project.id}
+            isOwner={isOwner}
+            thumbsUp={project.thumbs_up}
+            thumbsDown={project.thumbs_down}
+            userVote={project.user_vote}
+          />
         </div>
       </div>
 
@@ -79,9 +92,9 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
       <Tabs defaultValue="overview">
         <TabsList>
           <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="code">Code</TabsTrigger>
-          <TabsTrigger value="deployments">Deployments</TabsTrigger>
-          <TabsTrigger value="grades">Grades</TabsTrigger>
+          {isOwner && <TabsTrigger value="code">Code</TabsTrigger>}
+          {isOwner && <TabsTrigger value="deployments">Deployment</TabsTrigger>}
+          {isOwner && <TabsTrigger value="grades">Grades</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="overview" className="space-y-4">
@@ -136,15 +149,20 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
           ) : null}
         </TabsContent>
 
-        <TabsContent value="code">
-          <CodeBrowser orgSlug={org.slug} projectId={id} files={files} />
-        </TabsContent>
+        {isOwner && (
+          <TabsContent value="code">
+            <CodeBrowser orgSlug={org.slug} projectId={id} files={files} />
+          </TabsContent>
+        )}
 
-        <TabsContent value="deployments">
-          <ArgoCdStatus deployments={deployments} />
-        </TabsContent>
+        {isOwner && (
+          <TabsContent value="deployments">
+            <ArgoCdStatus deployments={deployments} />
+          </TabsContent>
+        )}
 
-        <TabsContent value="grades" className="space-y-4">
+        {isOwner && (
+          <TabsContent value="grades" className="space-y-4">
           <ScoreBadges scores={scores} />
           <Card>
             <CardHeader>
@@ -173,6 +191,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
             </CardContent>
           </Card>
         </TabsContent>
+        )}
       </Tabs>
     </div>
   );

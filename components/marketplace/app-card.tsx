@@ -1,5 +1,4 @@
-import Link from "next/link";
-import { Star, GitBranch, CheckCircle2, XCircle, Loader2, Clock } from "lucide-react";
+import { GitBranch, CheckCircle2, XCircle, Loader2, Clock, ThumbsUp } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import type { AppProject } from "@/lib/mock-data";
@@ -22,20 +21,19 @@ export function AppCard({ project, showOrgApproved = false }: AppCardProps) {
   const PipelineIcon = pipeline.icon;
 
   return (
-    <Link href={`/projects/${project.id}`}>
-      <Card className="group h-full transition-all hover:border-vibe-green/40 hover:shadow-md">
-        <CardHeader className="pb-3">
-          <div className="flex items-start justify-between gap-2">
-            <CardTitle className="text-base group-hover:text-vibe-green transition-colors">
-              {project.name}
-            </CardTitle>
-            <div className="flex items-center gap-1 text-sm text-muted-foreground">
-              <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-              {project.stars}
-            </div>
+    <Card className="group h-full transition-all hover:border-vibe-green/40 hover:shadow-md">
+      <CardHeader className="pb-3">
+        <div className="flex items-start justify-between gap-2">
+          <CardTitle className="text-base group-hover:text-vibe-green transition-colors">
+            {project.name}
+          </CardTitle>
+          <div className="flex items-center gap-1 text-sm text-muted-foreground">
+            <ThumbsUp className="h-3.5 w-3.5" />
+            {project.thumbs_up}
           </div>
-          <CardDescription className="line-clamp-2">{project.description}</CardDescription>
-        </CardHeader>
+        </div>
+        <CardDescription className="line-clamp-2">{project.description}</CardDescription>
+      </CardHeader>
         <CardContent>
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant={pipeline.variant}>
@@ -63,7 +61,6 @@ export function AppCard({ project, showOrgApproved = false }: AppCardProps) {
             ))}
           </div>
         </CardContent>
-      </Card>
-    </Link>
+    </Card>
   );
 }

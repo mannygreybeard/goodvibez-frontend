@@ -1,11 +1,9 @@
+import Link from "next/link";
 import { Trophy, Medal } from "lucide-react";
 import { getOrgContext } from "@/lib/org-context";
 import { getContributors, getTopApps } from "@/lib/api-client";
+import { ContributorsList } from "@/components/leaderboard/contributors-list";
 import { AppCard } from "@/components/marketplace/app-card";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-
-const rankColors = ["text-amber-500", "text-muted-foreground", "text-amber-700"];
 
 export default async function LeaderboardPage() {
   const org = await getOrgContext();
@@ -27,42 +25,7 @@ export default async function LeaderboardPage() {
             <Trophy className="h-5 w-5 text-vibe-green" />
             <h2 className="text-lg font-semibold">Top Contributors</h2>
           </div>
-          <Card>
-            <CardContent className="p-0">
-              {contributors.map((contributor, i) => (
-                <div
-                  key={contributor.id}
-                  className="flex items-center gap-4 border-b px-4 py-3 last:border-0"
-                >
-                  <span className={`text-lg font-bold w-6 ${rankColors[i] ?? "text-muted-foreground"}`}>
-                    {contributor.rank <= 3 ? (
-                      <Medal className="h-5 w-5" />
-                    ) : (
-                      contributor.rank
-                    )}
-                  </span>
-                  {contributor.avatar_url ? (
-                    <img
-                      src={contributor.avatar_url}
-                      alt={contributor.name}
-                      className="h-9 w-9 rounded-full"
-                    />
-                  ) : (
-                    <div className="flex h-9 w-9 items-center justify-center rounded-full bg-muted text-sm font-medium">
-                      {contributor.name.charAt(0)}
-                    </div>
-                  )}
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium truncate">{contributor.name}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {contributor.projects} projects
-                    </p>
-                  </div>
-                  <Badge variant="success">{contributor.score} pts</Badge>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
+          <ContributorsList orgSlug={org.slug} contributors={contributors} />
         </section>
 
         <section className="space-y-4">
@@ -77,7 +40,9 @@ export default async function LeaderboardPage() {
                   #{i + 1}
                 </span>
                 <div className="flex-1">
-                  <AppCard project={project} />
+                  <Link href={`/projects/${project.id}`}>
+                    <AppCard project={project} />
+                  </Link>
                 </div>
               </div>
             ))}

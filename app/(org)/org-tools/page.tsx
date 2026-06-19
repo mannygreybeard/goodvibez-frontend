@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
 import { getOrgContext } from "@/lib/org-context";
 import { getOrgToolsProjects } from "@/lib/api-client";
@@ -24,7 +25,9 @@ export default async function OrgToolsPage() {
       {projects.length > 0 ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {projects.map((project) => (
-            <AppCard key={project.id} project={project} showOrgApproved />
+            <Link key={project.id} href={`/projects/${project.id}`}>
+              <AppCard project={project} showOrgApproved />
+            </Link>
           ))}
         </div>
       ) : (

@@ -14,9 +14,13 @@ export interface User {
   id: string;
   email: string;
   name: string;
+  first_name?: string | null;
+  last_name?: string | null;
   avatar_url?: string;
   role: "member" | "admin" | "super_admin";
   theme_preference?: ThemePreference;
+  profile_editable?: boolean;
+  oauth_provider?: string | null;
 }
 
 export interface AppProject {
@@ -27,7 +31,11 @@ export interface AppProject {
   owner: string;
   owner_avatar?: string;
   created_by?: string;
+  is_owner?: boolean;
   stars: number;
+  thumbs_up: number;
+  thumbs_down: number;
+  user_vote?: 1 | 5 | null;
   composite_score: number;
   pipeline_status: "success" | "running" | "failed" | "pending";
   org_approved?: boolean;
@@ -76,7 +84,7 @@ export interface ApiKey {
 
 export interface Deployment {
   id: string;
-  environment: string;
+  name: string;
   status: "healthy" | "degraded" | "progressing" | "failed";
   version: string;
   deployed_at: string;
@@ -124,9 +132,13 @@ export const MOCK_USER: User = {
   id: "user-1",
   email: "alex@acme.com",
   name: "Alex Chen",
+  first_name: "Alex",
+  last_name: "Chen",
   avatar_url: "https://avatars.githubusercontent.com/u/1?v=4",
   role: "admin",
   theme_preference: "system",
+  profile_editable: true,
+  oauth_provider: null,
 };
 
 export const MOCK_PROJECTS: AppProject[] = [
@@ -138,6 +150,8 @@ export const MOCK_PROJECTS: AppProject[] = [
     owner: "Alex Chen",
     owner_avatar: "https://avatars.githubusercontent.com/u/1?v=4",
     stars: 47,
+    thumbs_up: 42,
+    thumbs_down: 5,
     composite_score: 92,
     pipeline_status: "success",
     org_approved: true,
@@ -154,6 +168,8 @@ export const MOCK_PROJECTS: AppProject[] = [
     owner: "Jordan Lee",
     owner_avatar: "https://avatars.githubusercontent.com/u/2?v=4",
     stars: 31,
+    thumbs_up: 28,
+    thumbs_down: 3,
     composite_score: 85,
     pipeline_status: "success",
     tags: ["react", "nextjs", "charts"],
@@ -168,6 +184,8 @@ export const MOCK_PROJECTS: AppProject[] = [
     owner: "Sam Rivera",
     owner_avatar: "https://avatars.githubusercontent.com/u/3?v=4",
     stars: 22,
+    thumbs_up: 18,
+    thumbs_down: 4,
     composite_score: 78,
     pipeline_status: "running",
     tags: ["python", "dbt", "snowflake"],
@@ -182,6 +200,8 @@ export const MOCK_PROJECTS: AppProject[] = [
     owner: "Taylor Kim",
     owner_avatar: "https://avatars.githubusercontent.com/u/4?v=4",
     stars: 18,
+    thumbs_up: 15,
+    thumbs_down: 3,
     composite_score: 71,
     pipeline_status: "success",
     org_approved: true,
@@ -197,6 +217,8 @@ export const MOCK_PROJECTS: AppProject[] = [
     owner: "Morgan Patel",
     owner_avatar: "https://avatars.githubusercontent.com/u/5?v=4",
     stars: 15,
+    thumbs_up: 10,
+    thumbs_down: 5,
     composite_score: 88,
     pipeline_status: "failed",
     tags: ["go", "kubernetes", "gateway"],
@@ -211,6 +233,8 @@ export const MOCK_PROJECTS: AppProject[] = [
     owner: "Alex Chen",
     owner_avatar: "https://avatars.githubusercontent.com/u/1?v=4",
     stars: 29,
+    thumbs_up: 26,
+    thumbs_down: 3,
     composite_score: 94,
     pipeline_status: "success",
     org_approved: true,
@@ -283,19 +307,11 @@ export const MOCK_API_KEYS: ApiKey[] = [
 export const MOCK_DEPLOYMENTS: Deployment[] = [
   {
     id: "dep-1",
-    environment: "production",
+    name: "invoice-automator",
     status: "healthy",
     version: "v2.1.0",
     deployed_at: "2026-06-14T10:30:00Z",
     argocd_url: "https://argocd.acme.internal/applications/invoice-automator",
-  },
-  {
-    id: "dep-2",
-    environment: "staging",
-    status: "progressing",
-    version: "v2.2.0-rc1",
-    deployed_at: "2026-06-14T09:00:00Z",
-    argocd_url: "https://argocd.acme.internal/applications/invoice-automator-staging",
   },
 ];
 

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import {
   ACCESS_TOKEN_COOKIE,
   PLATFORM_TOKEN_COOKIE,
@@ -11,9 +12,15 @@ import {
 
 interface LogoutButtonProps {
   variant?: "org" | "platform";
+  buttonClassName?: string;
+  iconClassName?: string;
 }
 
-export function LogoutButton({ variant = "org" }: LogoutButtonProps) {
+export function LogoutButton({
+  variant = "org",
+  buttonClassName,
+  iconClassName = "h-4 w-4",
+}: LogoutButtonProps) {
   const router = useRouter();
 
   const handleLogout = () => {
@@ -23,9 +30,14 @@ export function LogoutButton({ variant = "org" }: LogoutButtonProps) {
   };
 
   return (
-    <Button variant="ghost" size="sm" onClick={handleLogout} className="gap-2">
-      <LogOut className="h-4 w-4" />
-      <span className="hidden sm:inline">Sign out</span>
+    <Button
+      variant="ghost"
+      size={buttonClassName ? "icon" : "sm"}
+      onClick={handleLogout}
+      className={cn(buttonClassName ?? "gap-2")}
+    >
+      <LogOut className={iconClassName} />
+      {!buttonClassName && <span className="hidden sm:inline">Sign out</span>}
     </Button>
   );
 }

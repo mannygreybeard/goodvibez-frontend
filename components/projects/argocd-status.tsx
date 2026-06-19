@@ -34,7 +34,7 @@ export function ArgoCdStatus({ deployments }: ArgoCdStatusProps) {
                 )}
               />
               <div>
-                <p className="font-medium capitalize">{dep.environment}</p>
+                <p className="font-medium">{dep.name}</p>
                 <p className="text-sm text-muted-foreground">
                   {dep.version} · {new Date(dep.deployed_at).toLocaleString()}
                 </p>

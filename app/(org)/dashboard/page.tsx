@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { Plus, Rocket, Store, Wrench } from "lucide-react";
+import { Plus, Rocket, Library, Wrench } from "lucide-react";
 import { getOrgContext } from "@/lib/org-context";
-import { getUserProjects, getActivity } from "@/lib/api-client";
+import { getMyProjects, getActivity } from "@/lib/api-client";
 import { AppCard } from "@/components/marketplace/app-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,14 +10,14 @@ import { Badge } from "@/components/ui/badge";
 const activityIcons = {
   deploy: Rocket,
   submit: Plus,
-  vote: Store,
+  vote: Library,
   promote: Wrench,
 };
 
 export default async function DashboardPage() {
   const org = await getOrgContext();
   const [projects, activity] = await Promise.all([
-    getUserProjects(org.slug),
+    getMyProjects(org.slug),
     getActivity(org.slug),
   ]);
 
@@ -29,9 +29,9 @@ export default async function DashboardPage() {
           <p className="text-muted-foreground">Your apps and recent activity</p>
         </div>
         <Button variant="vibe" asChild>
-          <Link href="/marketplace">
+          <Link href="/docs/mcp">
             <Plus className="h-4 w-4" />
-            New Project
+            New App
           </Link>
         </Button>
       </div>
@@ -41,13 +41,15 @@ export default async function DashboardPage() {
         {projects.length > 0 ? (
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {projects.map((project) => (
-              <AppCard key={project.id} project={project} />
+              <Link key={project.id} href={`/projects/${project.id}`}>
+                <AppCard project={project} />
+              </Link>
             ))}
           </div>
         ) : (
           <Card>
             <CardContent className="py-8 text-center text-muted-foreground">
-              No projects yet. Browse the marketplace to get started.
+              No apps yet. Submit one via MCP to get started.
             </CardContent>
           </Card>
         )}
@@ -88,9 +90,9 @@ export default async function DashboardPage() {
           <h2 className="text-lg font-semibold">Quick Actions</h2>
           <div className="space-y-2">
             <Button variant="outline" className="w-full justify-start" asChild>
-              <Link href="/marketplace">
-                <Store className="h-4 w-4" />
-                Browse Marketplace
+              <Link href="/app-library">
+                <Library className="h-4 w-4" />
+                Browse App Library
               </Link>
             </Button>
             <Button variant="outline" className="w-full justify-start" asChild>

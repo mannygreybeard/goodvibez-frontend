@@ -1,11 +1,16 @@
-import type { ApiKey, AppProject, Organization, User } from "./mock-data";
+import type { ApiKey, AppProject, Contributor, Organization, User } from "./mock-data";
 
 interface BackendUserMe {
   id: string;
   email: string;
   name: string;
+  first_name?: string | null;
+  last_name?: string | null;
   role: string;
   theme_preference?: User["theme_preference"];
+  avatar_url?: string | null;
+  profile_editable?: boolean;
+  oauth_provider?: string | null;
 }
 
 interface BackendProjectSummary {
@@ -14,15 +19,20 @@ interface BackendProjectSummary {
   slug: string;
   status: string;
   github_repo: string | null;
+  description?: string | null;
+  created_by?: string | null;
+  owner_name?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+  latest_composite_score?: number | null;
+  is_owner?: boolean;
+  thumbs_up?: number;
+  thumbs_down?: number;
+  user_vote?: number | null;
 }
 
 interface BackendProjectDetail extends BackendProjectSummary {
-  description: string | null;
   github_default_branch: string;
-  created_by?: string | null;
-  created_at?: string | null;
-  updated_at?: string | null;
-  latest_composite_score: number | null;
   can_delete?: boolean;
   tags?: string[];
   readme?: string | null;
@@ -45,6 +55,16 @@ interface BackendApiKey {
   last_used_at?: string | null;
 }
 
+interface BackendContributor {
+  id: string;
+  name?: string | null;
+  display_name?: string | null;
+  avatar_url?: string | null;
+  score?: number;
+  projects?: number;
+  rank?: number;
+}
+
 export function mapUser(user: BackendUserMe): User {
   const role =
     user.role === "regular_user"
@@ -57,8 +77,13 @@ export function mapUser(user: BackendUserMe): User {
     id: user.id,
     email: user.email,
     name: user.name,
+    first_name: user.first_name ?? undefined,
+    last_name: user.last_name ?? undefined,
     role,
     theme_preference: user.theme_preference ?? "system",
+    avatar_url: user.avatar_url ?? undefined,
+    profile_editable: user.profile_editable ?? false,
+    oauth_provider: user.oauth_provider ?? undefined,
   };
 }
 
@@ -77,14 +102,24 @@ export function mapProject(
           ? "running"
           : "pending";
 
+  const thumbsUp = detail.thumbs_up ?? extras?.thumbs_up ?? 0;
+  const thumbsDown = detail.thumbs_down ?? extras?.thumbs_down ?? 0;
+  const userVote = detail.user_vote;
+  const normalizedVote =
+    userVote === 1 || userVote === 5 ? (userVote as 1 | 5) : extras?.user_vote ?? null;
+
   return {
     id: project.id,
     name: project.name,
     slug: project.slug,
-    description: detail.description ?? "",
-    owner: extras?.owner ?? "",
+    description: detail.description ?? extras?.description ?? "",
+    owner: detail.owner_name ?? extras?.owner ?? "",
     created_by: detail.created_by ?? extras?.created_by,
-    stars: extras?.stars ?? 0,
+    is_owner: detail.is_owner ?? extras?.is_owner ?? false,
+    stars: extras?.stars ?? thumbsUp,
+    thumbs_up: thumbsUp,
+    thumbs_down: thumbsDown,
+    user_vote: normalizedVote,
     composite_score: score,
     pipeline_status: pipelineStatus,
     org_approved: extras?.org_approved ?? false,
@@ -105,6 +140,17 @@ export function mapOrganization(org: BackendOrg): Organization {
     created_at: new Date().toISOString(),
     user_count: 0,
     project_count: 0,
+  };
+}
+
+export function mapContributor(contributor: BackendContributor): Contributor {
+  return {
+    id: contributor.id,
+    name: contributor.name ?? contributor.display_name ?? "Unknown",
+    avatar_url: contributor.avatar_url ?? undefined,
+    score: contributor.score ?? 0,
+    projects: contributor.projects ?? 0,
+    rank: contributor.rank ?? 0,
   };
 }
 

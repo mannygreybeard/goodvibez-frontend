@@ -6,16 +6,20 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { GithubAppIntegrationCard } from "@/components/admin/github-app-integration-card";
 import { CiTemplatesRepoCard } from "@/components/admin/ci-templates-repo-card";
+import { UsersManager } from "@/components/settings/users-manager";
 import { YamlEditor } from "./yaml-editor";
+import { PromptsManager } from "./prompts-manager";
+import type { PromptRecord } from "@/lib/api-create-client";
 
 interface ConfigTabsProps {
   orgSlug: string;
   rulesYaml: string;
   config: Record<string, unknown>;
+  prompts: PromptRecord[];
   onSaveRules?: (yaml: string) => void;
 }
 
-export function ConfigTabs({ orgSlug, rulesYaml, config, onSaveRules }: ConfigTabsProps) {
+export function ConfigTabs({ orgSlug, rulesYaml, config, prompts, onSaveRules }: ConfigTabsProps) {
   return (
     <Tabs defaultValue="general" className="w-full">
       <TabsList className="flex h-auto flex-wrap gap-1">
@@ -25,8 +29,10 @@ export function ConfigTabs({ orgSlug, rulesYaml, config, onSaveRules }: ConfigTa
         <TabsTrigger value="resources">Resources</TabsTrigger>
         <TabsTrigger value="rules">Rules YAML</TabsTrigger>
         <TabsTrigger value="templates">Templates</TabsTrigger>
+        <TabsTrigger value="prompts">Prompts</TabsTrigger>
         <TabsTrigger value="sso">SSO</TabsTrigger>
         <TabsTrigger value="integrations">Integrations</TabsTrigger>
+        <TabsTrigger value="users">Users</TabsTrigger>
       </TabsList>
 
       <TabsContent value="general" className="space-y-4">
@@ -97,6 +103,13 @@ export function ConfigTabs({ orgSlug, rulesYaml, config, onSaveRules }: ConfigTa
         <CiTemplatesRepoCard orgSlug={orgSlug} />
       </TabsContent>
 
+      <TabsContent value="prompts" className="space-y-4">
+        <p className="text-sm text-muted-foreground">
+          Customize AI prompts for coding agents and internal backend services.
+        </p>
+        <PromptsManager orgSlug={orgSlug} initialPrompts={prompts} />
+      </TabsContent>
+
       <TabsContent value="sso" className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-3">
           {["GitHub", "Okta", "Google"].map((provider) => (
@@ -123,6 +136,13 @@ export function ConfigTabs({ orgSlug, rulesYaml, config, onSaveRules }: ConfigTa
             </p>
           </div>
         </div>
+      </TabsContent>
+
+      <TabsContent value="users" className="space-y-4">
+        <p className="text-sm text-muted-foreground">
+          Create org users and manage passwords for email sign-in.
+        </p>
+        <UsersManager orgSlug={orgSlug} />
       </TabsContent>
     </Tabs>
   );

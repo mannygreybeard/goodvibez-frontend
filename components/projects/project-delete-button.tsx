@@ -63,8 +63,9 @@ export function ProjectDeleteButton({
         <DialogHeader>
           <DialogTitle>Delete {projectName}?</DialogTitle>
           <DialogDescription>
-            This permanently removes the app from GoodVibez, deletes its GitHub repository,
-            and removes submissions, scores, and deployment records. This action cannot be undone.
+            This permanently removes the app from GoodVibez, deletes its cluster deployment,
+            GitHub repository, container images, and all submissions, scores, and deployment
+            records. This action cannot be undone.
           </DialogDescription>
         </DialogHeader>
         {error && <p className="text-sm text-destructive">{error}</p>}

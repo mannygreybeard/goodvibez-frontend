@@ -23,6 +23,7 @@ import { USE_MOCK_FALLBACK } from "./app-env";
 import type { ApiAuthScope } from "./api-headers.client";
 import {
   mapApiKey,
+  mapContributor,
   mapOrganization,
   mapProject,
   mapUser,
@@ -45,6 +46,18 @@ class ApiError extends Error {
     super(message);
     this.name = "ApiError";
   }
+}
+
+export interface PromptRecord {
+  slug: string;
+  title: string;
+  description: string;
+  category: string;
+  featured: boolean;
+  mcp_expose: boolean;
+  placeholders: string[];
+  is_customized: boolean;
+  content?: string;
 }
 
 export function createApiClient(getApiHeaders: GetApiHeadersFn) {
@@ -185,18 +198,136 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
     return mapUser(user as unknown as Parameters<typeof mapUser>[0]);
   }
 
-  async function getProjects(orgSlug: string): Promise<AppProject[]> {
-    const user = await getCurrentUser(orgSlug).catch(() => null);
+  async function updateProfile(
+    orgSlug: string,
+    profile: { first_name?: string | null; last_name?: string | null },
+  ): Promise<User> {
+    try {
+      const user = await fetchApi<Record<string, unknown>>(`/api/users/me/profile`, orgSlug, {
+        method: "PATCH",
+        body: JSON.stringify(profile),
+      });
+      return mapUser(user as unknown as Parameters<typeof mapUser>[0]);
+    } catch (err) {
+      if (!USE_MOCK_FALLBACK) {
+        throw err;
+      }
+      const first = profile.first_name?.trim() || "";
+      const last = profile.last_name?.trim() || "";
+      return {
+        ...MOCK_USER,
+        first_name: first || undefined,
+        last_name: last || undefined,
+        name: [first, last].filter(Boolean).join(" ") || MOCK_USER.name,
+      };
+    }
+  }
+
+  async function uploadAvatar(orgSlug: string, file: File): Promise<User> {
+    try {
+      const headers = await getApiHeaders(orgSlug);
+      const formData = new FormData();
+      formData.append("file", file);
+      const authHeaders = { ...(headers as Record<string, string>) };
+      delete authHeaders["Content-Type"];
+
+      const res = await fetch(`${API_URL}/api/users/me/avatar`, {
+        method: "PUT",
+        headers: authHeaders,
+        body: formData,
+        credentials: "include",
+        cache: "no-store",
+      });
+
+      if (!res.ok) {
+        let message = `API error: ${res.status} ${res.statusText}`;
+        try {
+          const body = await res.json();
+          if (body?.error) message = body.error;
+        } catch {
+          // ignore
+        }
+        throw new ApiError(res.status, message);
+      }
+
+      const user = (await res.json()) as Record<string, unknown>;
+      return mapUser(user as unknown as Parameters<typeof mapUser>[0]);
+    } catch (err) {
+      if (!USE_MOCK_FALLBACK) {
+        throw err;
+      }
+      return {
+        ...MOCK_USER,
+        avatar_url: MOCK_USER.avatar_url,
+      };
+    }
+  }
+
+  async function deleteAvatar(orgSlug: string): Promise<User> {
+    try {
+      const user = await fetchApi<Record<string, unknown>>(`/api/users/me/avatar`, orgSlug, {
+        method: "DELETE",
+      });
+      return mapUser(user as unknown as Parameters<typeof mapUser>[0]);
+    } catch (err) {
+      if (!USE_MOCK_FALLBACK) {
+        throw err;
+      }
+      return {
+        ...MOCK_USER,
+        avatar_url: undefined,
+      };
+    }
+  }
+
+  async function fetchAvatarBlob(orgSlug: string, avatarPath: string): Promise<string | null> {
+    if (avatarPath.startsWith("http://") || avatarPath.startsWith("https://")) {
+      return avatarPath;
+    }
+    const headers = await getApiHeaders(orgSlug);
+    const authHeaders = { ...(headers as Record<string, string>) };
+    delete authHeaders["Content-Type"];
+
+    const res = await fetch(`${API_URL}${avatarPath}`, {
+      headers: authHeaders,
+      credentials: "include",
+      cache: "no-store",
+    });
+    if (!res.ok) {
+      return null;
+    }
+    const blob = await res.blob();
+    return URL.createObjectURL(blob);
+  }
+
+  async function fetchProjectList(
+    path: string,
+    orgSlug: string,
+    mockFallback: AppProject[],
+  ): Promise<AppProject[]> {
     const projects = await fetchWithFallback<Array<Record<string, unknown>>>(
-      "/api/projects",
+      path,
       orgSlug,
-      MOCK_PROJECTS as unknown as Array<Record<string, unknown>>,
+      mockFallback as unknown as Array<Record<string, unknown>>,
     );
     return projects.map((project) =>
-      mapProject(project as unknown as Parameters<typeof mapProject>[0], {
-        owner: user?.name ?? "",
-      }),
+      mapProject(project as unknown as Parameters<typeof mapProject>[0]),
     );
+  }
+
+  async function getLibraryProjects(orgSlug: string): Promise<AppProject[]> {
+    const mockLibrary = MOCK_PROJECTS.filter((p) => p.github_repo);
+    return fetchProjectList("/api/projects/library", orgSlug, mockLibrary);
+  }
+
+  async function getMyProjects(orgSlug: string): Promise<AppProject[]> {
+    const user = await getCurrentUser(orgSlug);
+    const mockMine = MOCK_PROJECTS.filter((p) => p.owner === user.name);
+    return fetchProjectList("/api/projects/mine", orgSlug, mockMine);
+  }
+
+  async function getProjects(orgSlug: string): Promise<AppProject[]> {
+    return getLibraryProjects(orgSlug);
   }
 
   async function getProject(
@@ -211,7 +342,6 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
         orgSlug,
       );
       return mapProject(project as unknown as Parameters<typeof mapProject>[0], {
-        owner: user?.name ?? "",
         can_delete:
           (project.can_delete as boolean | undefined) ??
           user?.role === "admin",
@@ -221,6 +351,7 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
         if (fallback && user) {
           return {
             ...fallback,
+            is_owner: fallback.owner === user.name,
             can_delete: user.role === "admin" || fallback.owner === user.name,
           };
         }
@@ -231,24 +362,24 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
   }
 
   async function getTrendingProjects(orgSlug: string): Promise<AppProject[]> {
-    const projects = await getProjects(orgSlug);
-    return [...projects].sort((a, b) => b.stars - a.stars).slice(0, 3);
+    const projects = await getLibraryProjects(orgSlug);
+    return [...projects].sort((a, b) => b.thumbs_up - a.thumbs_up).slice(0, 6);
   }
 
   async function getLatestProjects(orgSlug: string): Promise<AppProject[]> {
-    const projects = await getProjects(orgSlug);
+    const projects = await getLibraryProjects(orgSlug);
     return [...projects]
       .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-      .slice(0, 3);
+      .slice(0, 6);
   }
 
   async function getPopularProjects(orgSlug: string): Promise<AppProject[]> {
-    const projects = await getProjects(orgSlug);
-    return [...projects].sort((a, b) => b.composite_score - a.composite_score).slice(0, 3);
+    const projects = await getLibraryProjects(orgSlug);
+    return [...projects].sort((a, b) => b.composite_score - a.composite_score).slice(0, 6);
   }
 
   async function getOrgToolsProjects(orgSlug: string): Promise<AppProject[]> {
-    const projects = await getProjects(orgSlug);
+    const projects = await getLibraryProjects(orgSlug);
     return projects.filter((p) => p.org_approved);
   }
 
@@ -257,15 +388,18 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
   }
 
   async function getContributors(orgSlug: string): Promise<Contributor[]> {
-    return fetchOptional(
+    const data = await fetchOptional<Array<Record<string, unknown>>>(
       `/api/leaderboard/contributors`,
       orgSlug,
-      USE_MOCK_FALLBACK ? MOCK_CONTRIBUTORS : [],
+      USE_MOCK_FALLBACK ? (MOCK_CONTRIBUTORS as unknown as Array<Record<string, unknown>>) : [],
+    );
+    return (data ?? []).map((contributor) =>
+      mapContributor(contributor as unknown as Parameters<typeof mapContributor>[0]),
     );
   }
 
   async function getTopApps(orgSlug: string): Promise<AppProject[]> {
-    const projects = await getProjects(orgSlug);
+    const projects = await getLibraryProjects(orgSlug);
     return [...projects].sort((a, b) => b.composite_score - a.composite_score).slice(0, 5);
   }
 
@@ -296,9 +430,28 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
   }
 
   async function getUserProjects(orgSlug: string): Promise<AppProject[]> {
-    const user = await getCurrentUser(orgSlug);
-    const projects = await getProjects(orgSlug);
-    return projects.filter((p) => !p.owner || p.owner === user.name);
+    return getMyProjects(orgSlug);
+  }
+
+  async function castVote(
+    orgSlug: string,
+    projectId: string,
+    value: 1 | 5,
+  ): Promise<void> {
+    await mutateWithMockNoop(async () => {
+      await fetchApi("/api/votes", orgSlug, {
+        method: "POST",
+        body: JSON.stringify({ project_id: projectId, value }),
+      });
+    });
+  }
+
+  async function removeVote(orgSlug: string, projectId: string): Promise<void> {
+    await mutateWithMockNoop(async () => {
+      await fetchApi(`/api/votes/project/${projectId}`, orgSlug, {
+        method: "DELETE",
+      });
+    });
   }
 
   async function getDeployments(
@@ -384,6 +537,49 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
     );
   }
 
+  async function getMyApiKeys(orgSlug: string): Promise<ApiKey[]> {
+    const data = await fetchOptional<{ api_keys: Array<Record<string, unknown>> }>(
+      "/api/users/me/api-keys",
+      orgSlug,
+      {
+        api_keys: USE_MOCK_FALLBACK
+          ? (MOCK_API_KEYS as unknown as Array<Record<string, unknown>>)
+          : [],
+      },
+    );
+    return (data.api_keys ?? []).map((key) =>
+      mapApiKey(key as unknown as Parameters<typeof mapApiKey>[0]),
+    );
+  }
+
+  async function createMyApiKey(orgSlug: string, name: string): Promise<ApiKey> {
+    try {
+      const key = await fetchApi<Record<string, unknown>>(`/api/users/me/api-keys`, orgSlug, {
+        method: "POST",
+        body: JSON.stringify({ name }),
+      });
+      return mapApiKey(key as unknown as Parameters<typeof mapApiKey>[0]);
+    } catch (err) {
+      if (!USE_MOCK_FALLBACK) {
+        throw err;
+      }
+      return {
+        id: `key-${Date.now()}`,
+        name,
+        prefix: `gv_live_${Math.random().toString(36).slice(2, 8)}`,
+        created_at: new Date().toISOString(),
+      };
+    }
+  }
+
+  async function revokeMyApiKey(orgSlug: string, keyId: string): Promise<void> {
+    await mutateWithMockNoop(() =>
+      fetchApi(`/api/users/me/api-keys/${keyId}`, orgSlug, {
+        method: "DELETE",
+      }),
+    );
+  }
+
   async function deleteProject(orgSlug: string, projectId: string): Promise<void> {
     await mutateWithMockNoop(() =>
       fetchApi(`/api/projects/${projectId}`, orgSlug, {
@@ -414,6 +610,44 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
         method: "POST",
         body: JSON.stringify({ name: "Default Rules", version: "1.0", rules }),
       });
+    });
+  }
+
+  async function getPrompts(
+    orgSlug: string,
+    params?: { featured?: boolean; category?: string },
+  ): Promise<PromptRecord[]> {
+    const search = new URLSearchParams();
+    if (params?.featured) search.set("featured", "true");
+    if (params?.category) search.set("category", params.category);
+    const query = search.toString();
+    const data = await fetchOptional<{ prompts: PromptRecord[] }>(
+      `/api/prompts${query ? `?${query}` : ""}`,
+      orgSlug,
+      { prompts: [] },
+    );
+    return data.prompts;
+  }
+
+  async function getAdminPrompts(orgSlug: string): Promise<PromptRecord[]> {
+    const data = await fetchOptional<{ prompts: PromptRecord[] }>(
+      "/api/admin/prompts",
+      orgSlug,
+      { prompts: [] },
+    );
+    return data.prompts;
+  }
+
+  async function updatePrompt(orgSlug: string, slug: string, content: string): Promise<PromptRecord> {
+    return fetchApi<PromptRecord>(`/api/admin/prompts/${slug}`, orgSlug, {
+      method: "PUT",
+      body: JSON.stringify({ content }),
+    });
+  }
+
+  async function resetPrompt(orgSlug: string, slug: string): Promise<PromptRecord> {
+    return fetchApi<PromptRecord>(`/api/admin/prompts/${slug}`, orgSlug, {
+      method: "DELETE",
     });
   }
 
@@ -495,8 +729,12 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
     getOrganizations,
     createOrganization,
     getProjects,
+    getMyProjects,
+    getLibraryProjects,
     getProject,
     deleteProject,
+    castVote,
+    removeVote,
     getTrendingProjects,
     getLatestProjects,
     getPopularProjects,
@@ -505,6 +743,10 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
     getContributors,
     getTopApps,
     getCurrentUser,
+    updateProfile,
+    uploadAvatar,
+    deleteAvatar,
+    fetchAvatarBlob,
     updateUserPreferences,
     getUserProjects,
     getDeployments,
@@ -513,8 +755,15 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
     getApiKeys,
     createApiKey,
     revokeApiKey,
+    getMyApiKeys,
+    createMyApiKey,
+    revokeMyApiKey,
     getRulesYaml,
     saveRulesYaml,
+    getPrompts,
+    getAdminPrompts,
+    updatePrompt,
+    resetPrompt,
     getOrgConfig,
     updateOrgSetting,
     testCiTemplatesRepo,

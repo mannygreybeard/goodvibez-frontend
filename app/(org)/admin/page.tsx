@@ -1,14 +1,15 @@
 import { Shield } from "lucide-react";
 import { getOrgContext } from "@/lib/org-context";
-import { getRulesYaml, getOrgConfig } from "@/lib/api-client";
+import { getRulesYaml, getOrgConfig, getAdminPrompts } from "@/lib/api-client";
 import { AdminConfigClient } from "@/components/admin/admin-config-client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default async function OrgAdminPage() {
   const org = await getOrgContext();
-  const [rulesYaml, config] = await Promise.all([
+  const [rulesYaml, config, prompts] = await Promise.all([
     getRulesYaml(org.slug),
     getOrgConfig(org.slug),
+    getAdminPrompts(org.slug),
   ]);
 
   return (
@@ -37,6 +38,7 @@ export default async function OrgAdminPage() {
             orgSlug={org.slug}
             rulesYaml={rulesYaml}
             config={config}
+            prompts={prompts}
           />
         </CardContent>
       </Card>
