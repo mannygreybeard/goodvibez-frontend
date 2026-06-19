@@ -445,6 +445,16 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
     });
   }
 
+  async function testCiTemplatesRepo(
+    orgSlug: string,
+    value?: Record<string, unknown>,
+  ): Promise<{ ok: boolean; workflow_files: string[]; scaffold_files: string[] }> {
+    return fetchApi("/api/admin/settings/ci-templates-repo/test", orgSlug, {
+      method: "POST",
+      body: JSON.stringify(value ? { value } : {}),
+    });
+  }
+
   async function getOrgUsers(orgSlug: string): Promise<OrgUserRecord[]> {
     const data = await fetchApi<{ users: OrgUserRecord[] }>("/api/admin/users", orgSlug);
     return data.users;
@@ -507,6 +517,7 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
     saveRulesYaml,
     getOrgConfig,
     updateOrgSetting,
+    testCiTemplatesRepo,
     getOrgUsers,
     createOrgUser,
     updateOrgUser,

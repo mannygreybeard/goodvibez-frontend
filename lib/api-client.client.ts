@@ -29,6 +29,7 @@ export const {
   saveRulesYaml,
   getOrgConfig,
   updateOrgSetting,
+  testCiTemplatesRepo,
   getOrgUsers,
   createOrgUser,
   updateOrgUser,

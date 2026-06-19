@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { GithubAppIntegrationCard } from "@/components/admin/github-app-integration-card";
+import { CiTemplatesRepoCard } from "@/components/admin/ci-templates-repo-card";
 import { YamlEditor } from "./yaml-editor";
 
 interface ConfigTabsProps {
@@ -90,16 +91,10 @@ export function ConfigTabs({ orgSlug, rulesYaml, config, onSaveRules }: ConfigTa
 
       <TabsContent value="templates" className="space-y-4">
         <p className="text-sm text-muted-foreground">
-          GitHub Actions and deployment templates injected into new projects.
+          GitHub Actions workflows are fetched from a templates repo at submit time and injected
+          into citizen app repositories. K8s scaffolds from the same repo are exposed to coding agents.
         </p>
-        <div className="space-y-2">
-          {["ci.yml", "deploy.yml", "sast.yml", "Dockerfile.template"].map((t) => (
-            <div key={t} className="flex items-center justify-between rounded-lg border px-4 py-3">
-              <span className="font-mono text-sm">{t}</span>
-              <Badge variant="info">Active</Badge>
-            </div>
-          ))}
-        </div>
+        <CiTemplatesRepoCard orgSlug={orgSlug} />
       </TabsContent>
 
       <TabsContent value="sso" className="space-y-4">
