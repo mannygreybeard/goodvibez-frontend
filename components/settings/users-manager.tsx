@@ -33,7 +33,8 @@ export function UsersManager({ orgSlug }: UsersManagerProps) {
   const [createOpen, setCreateOpen] = useState(false);
   const [resetUserId, setResetUserId] = useState<string | null>(null);
   const [email, setEmail] = useState("");
-  const [displayName, setDisplayName] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<string>("regular_user");
   const [resetPassword, setResetPassword] = useState("");
@@ -48,7 +49,8 @@ export function UsersManager({ orgSlug }: UsersManagerProps) {
     mutationFn: () =>
       createOrgUser(orgSlug, {
         email,
-        display_name: displayName,
+        first_name: firstName,
+        last_name: lastName,
         password,
         role,
       }),
@@ -56,7 +58,8 @@ export function UsersManager({ orgSlug }: UsersManagerProps) {
       queryClient.invalidateQueries({ queryKey: ["org-users", orgSlug] });
       setCreateOpen(false);
       setEmail("");
-      setDisplayName("");
+      setFirstName("");
+      setLastName("");
       setPassword("");
       setRole("regular_user");
       setError(null);
@@ -105,17 +108,30 @@ export function UsersManager({ orgSlug }: UsersManagerProps) {
                 <Input
                   id="user-email"
                   type="email"
+                  autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                 />
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="user-name">Display name</Label>
-                <Input
-                  id="user-name"
-                  value={displayName}
-                  onChange={(e) => setDisplayName(e.target.value)}
-                />
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="user-first-name">First name</Label>
+                  <Input
+                    id="user-first-name"
+                    autoComplete="given-name"
+                    value={firstName}
+                    onChange={(e) => setFirstName(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="user-last-name">Last name</Label>
+                  <Input
+                    id="user-last-name"
+                    autoComplete="family-name"
+                    value={lastName}
+                    onChange={(e) => setLastName(e.target.value)}
+                  />
+                </div>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="user-role">Role</Label>
@@ -147,7 +163,13 @@ export function UsersManager({ orgSlug }: UsersManagerProps) {
               <Button
                 variant="vibe"
                 onClick={() => createMutation.mutate()}
-                disabled={!email || !displayName || !password || createMutation.isPending}
+                disabled={
+                  !email.trim() ||
+                  !firstName.trim() ||
+                  !lastName.trim() ||
+                  !password ||
+                  createMutation.isPending
+                }
               >
                 Create user
               </Button>

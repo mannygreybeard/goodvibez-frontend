@@ -29,12 +29,12 @@ interface BackendProjectSummary {
   thumbs_up?: number;
   thumbs_down?: number;
   user_vote?: number | null;
+  tags?: string[];
 }
 
 interface BackendProjectDetail extends BackendProjectSummary {
   github_default_branch: string;
   can_delete?: boolean;
-  tags?: string[];
   readme?: string | null;
 }
 

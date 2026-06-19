@@ -29,6 +29,11 @@ import {
   mapUser,
   rulesetsToYaml,
 } from "./api-mappers";
+import {
+  sortLatestProjects,
+  sortPopularProjects,
+  sortTrendingProjects,
+} from "./library-utils";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 const DEFAULT_TENANT_SLUG = process.env.NEXT_PUBLIC_DEFAULT_TENANT_SLUG ?? "enterprise";
@@ -149,6 +154,17 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
       "platform",
       MOCK_ORGS as unknown as Array<Record<string, unknown>>,
       { auth: "platform" },
+    );
+    return orgs.map((org) =>
+      mapOrganization(org as unknown as Parameters<typeof mapOrganization>[0]),
+    );
+  }
+
+  async function getAccessibleOrganizations(orgSlug: string): Promise<Organization[]> {
+    const orgs = await fetchWithFallback<Array<Record<string, unknown>>>(
+      "/api/organizations",
+      orgSlug,
+      MOCK_ORGS as unknown as Array<Record<string, unknown>>,
     );
     return orgs.map((org) =>
       mapOrganization(org as unknown as Parameters<typeof mapOrganization>[0]),
@@ -363,19 +379,17 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
 
   async function getTrendingProjects(orgSlug: string): Promise<AppProject[]> {
     const projects = await getLibraryProjects(orgSlug);
-    return [...projects].sort((a, b) => b.thumbs_up - a.thumbs_up).slice(0, 6);
+    return sortTrendingProjects(projects);
   }
 
   async function getLatestProjects(orgSlug: string): Promise<AppProject[]> {
     const projects = await getLibraryProjects(orgSlug);
-    return [...projects]
-      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-      .slice(0, 6);
+    return sortLatestProjects(projects);
   }
 
   async function getPopularProjects(orgSlug: string): Promise<AppProject[]> {
     const projects = await getLibraryProjects(orgSlug);
-    return [...projects].sort((a, b) => b.composite_score - a.composite_score).slice(0, 6);
+    return sortPopularProjects(projects);
   }
 
   async function getOrgToolsProjects(orgSlug: string): Promise<AppProject[]> {
@@ -698,7 +712,8 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
     orgSlug: string,
     body: {
       email: string;
-      display_name: string;
+      first_name: string;
+      last_name: string;
       password: string;
       role: string;
     },
@@ -727,6 +742,7 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
 
   return {
     getOrganizations,
+    getAccessibleOrganizations,
     createOrganization,
     getProjects,
     getMyProjects,

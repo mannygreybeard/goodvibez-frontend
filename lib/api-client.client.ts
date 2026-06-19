@@ -5,6 +5,7 @@ import { getClientApiHeaders } from "./api-headers.client";
 
 export const {
   getOrganizations,
+  getAccessibleOrganizations,
   createOrganization,
   getProjects,
   getMyProjects,
