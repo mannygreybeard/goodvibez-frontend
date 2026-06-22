@@ -11,7 +11,7 @@ const MCP_TOOLS = [
   { name: "get_rules", description: "Fetch coding rules and standards for this organization" },
   { name: "get_templates", description: "List workflow and scaffold templates to inject into projects" },
   { name: "get_restrictions", description: "Fetch prohibited dependencies, patterns, and size limits" },
-  { name: "get_deployment_requirements", description: "Fetch runtime, infra, and health-check requirements" },
+  { name: "get_deployment_requirements", description: "Fetch k8s manifest requirements and deployment.resources limits (CPU, memory, replicas)" },
   { name: "validate_submission", description: "Pre-flight validation — pass zip_path to inspect the ZIP archive" },
   { name: "submit_project", description: "Upload ZIP submission for pipeline processing (API key auth)" },
 ];

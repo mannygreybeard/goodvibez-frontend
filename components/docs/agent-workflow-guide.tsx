@@ -155,7 +155,10 @@ function cursorSteps(apiUrl: string, orgSlug: string, orgDisplayName: string): W
       body: (
         <>
           The agent calls <code className="font-mono text-xs">get_templates</code>, then generates or
-          adapts application code locally to match {orgDisplayName} standards.
+          adapts application code locally to match {orgDisplayName} standards, including k8s{" "}
+          <code className="font-mono text-xs">resources.limits</code> within{" "}
+          <code className="font-mono text-xs">deployment.resources</code> from{" "}
+          <code className="font-mono text-xs">get_deployment_requirements</code>.
         </>
       ),
     },
@@ -280,7 +283,10 @@ function claudeCodeSteps(apiUrl: string, orgSlug: string, orgDisplayName: string
       body: (
         <>
           The agent calls <code className="font-mono text-xs">get_templates</code>, then generates or
-          adapts application code locally.
+          adapts application code locally, including k8s{" "}
+          <code className="font-mono text-xs">resources.limits</code> within{" "}
+          <code className="font-mono text-xs">deployment.resources</code> from{" "}
+          <code className="font-mono text-xs">get_deployment_requirements</code>.
         </>
       ),
     },

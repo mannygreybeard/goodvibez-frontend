@@ -36,7 +36,7 @@ Wrapped by `app/(org)/layout.tsx` which provides:
 
 **Navigation (header, lg+):** Dashboard, App Library, Org Tools, Leaderboard. Admins get a gear icon (`/admin`) in the header utility area. MCP Docs linked via book icon.
 
-**Org Admin (`/admin`):** Full-bleed layout with left sidebar navigation (`config-tabs.tsx`) — General, Security, Resources, Rules, Templates, Prompts, SSO, Integrations, Users. Rules tab (`rules-manager.tsx`) provides JSON editing, version history with auto-generated change notes, JSON diff review vs active, and rollback.
+**Org Admin (`/admin`):** Full-bleed layout with left sidebar navigation (`config-tabs.tsx`) — General, Security, Scoring, Rules, Prompts, SSO, Integrations, Users. Rules tab (`rules-manager.tsx`) provides JSON editing (including `deployment.resources` for k8s CPU/memory/replica limits), version history with auto-generated change notes, JSON diff review vs active, and rollback.
 
 ### `(platform)` — Super Admin
 
