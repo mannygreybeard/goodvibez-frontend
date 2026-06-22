@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 const MASKED_TOKEN = "••••••••";
+const DEFAULT_HEALTH_CACHE_TTL_SEC = 30;
 
 interface ArgocdIntegrationCardProps {
   orgSlug: string;
@@ -28,6 +29,7 @@ export function ArgocdIntegrationCard({ orgSlug }: ArgocdIntegrationCardProps) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [url, setUrl] = useState("");
   const [token, setToken] = useState("");
+  const [healthCacheTtlSec, setHealthCacheTtlSec] = useState(DEFAULT_HEALTH_CACHE_TTL_SEC);
   const [error, setError] = useState<string | null>(null);
 
   const { data: settings, isLoading } = useQuery({
@@ -37,25 +39,31 @@ export function ArgocdIntegrationCard({ orgSlug }: ArgocdIntegrationCardProps) {
 
   const configured = Boolean(settings?.url && settings?.token_configured);
   const savedUrl = settings?.url ?? "";
+  const savedHealthCacheTtlSec = settings?.health_cache_ttl_sec ?? DEFAULT_HEALTH_CACHE_TTL_SEC;
   const tokenMasked = settings?.token_configured ? MASKED_TOKEN : "";
 
   const isDirty = useMemo(() => {
     const urlChanged = url.trim() !== savedUrl;
     const tokenChanged = token !== tokenMasked;
-    return urlChanged || tokenChanged;
-  }, [savedUrl, token, tokenMasked, url]);
+    const ttlChanged = healthCacheTtlSec !== savedHealthCacheTtlSec;
+    return urlChanged || tokenChanged || ttlChanged;
+  }, [healthCacheTtlSec, savedHealthCacheTtlSec, savedUrl, token, tokenMasked, url]);
 
   useEffect(() => {
     if (!dialogOpen) return;
     setUrl(savedUrl);
     setToken(tokenMasked);
+    setHealthCacheTtlSec(savedHealthCacheTtlSec);
     setError(null);
-  }, [dialogOpen, savedUrl, tokenMasked]);
+  }, [dialogOpen, savedHealthCacheTtlSec, savedUrl, tokenMasked]);
 
   const saveMutation = useMutation({
     mutationFn: async () => {
       const trimmedUrl = url.trim();
-      const body: { url: string; token?: string } = { url: trimmedUrl };
+      const body: { url: string; token?: string; health_cache_ttl_sec: number } = {
+        url: trimmedUrl,
+        health_cache_ttl_sec: healthCacheTtlSec,
+      };
       if (token !== tokenMasked) {
         body.token = token;
       } else if (tokenMasked) {
@@ -82,6 +90,10 @@ export function ArgocdIntegrationCard({ orgSlug }: ArgocdIntegrationCardProps) {
     }
     if (!settings?.token_configured && !token.trim()) {
       setError("Enter your ArgoCD API token.");
+      return;
+    }
+    if (healthCacheTtlSec < 5 || healthCacheTtlSec > 300) {
+      setError("Health cache TTL must be between 5 and 300 seconds.");
       return;
     }
     saveMutation.mutate();
@@ -156,6 +168,25 @@ export function ArgocdIntegrationCard({ orgSlug }: ArgocdIntegrationCardProps) {
                   A token is saved. Enter a new token to replace it.
                 </p>
               )}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="argocd-health-cache-ttl">Health cache TTL (seconds)</Label>
+              <Input
+                id="argocd-health-cache-ttl"
+                type="number"
+                min={5}
+                max={300}
+                value={healthCacheTtlSec}
+                onChange={(e) => {
+                  setHealthCacheTtlSec(Number(e.target.value));
+                  setError(null);
+                }}
+                disabled={isLoading || saveMutation.isPending}
+              />
+              <p className="text-xs text-muted-foreground">
+                How long ArgoCD health is cached in Redis before re-fetching (5–300).
+              </p>
             </div>
 
             {error && <p className="text-sm text-destructive">{error}</p>}

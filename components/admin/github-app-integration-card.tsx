@@ -25,6 +25,7 @@ import { Textarea } from "@/components/ui/textarea";
 
 const MASKED_SECRET = "••••••••";
 const DEFAULT_REPO_TAGS = ["goodvibez", "citizen-app"];
+const DEFAULT_WORKFLOW_RUNS_CACHE_TTL_SEC = 30;
 const TAG_PATTERN = /^[a-z0-9][a-z0-9-]{0,34}$/;
 
 export interface CiTemplatesRepoValue {
@@ -83,6 +84,9 @@ export function GithubAppIntegrationCard({ orgSlug }: GithubAppIntegrationCardPr
   const [tags, setTags] = useState<string[]>(DEFAULT_REPO_TAGS);
   const [draftTag, setDraftTag] = useState("");
   const [ciForm, setCiForm] = useState<CiTemplatesRepoValue>(CI_DEFAULTS);
+  const [workflowRunsCacheTtlSec, setWorkflowRunsCacheTtlSec] = useState(
+    DEFAULT_WORKFLOW_RUNS_CACHE_TTL_SEC,
+  );
   const [error, setError] = useState<string | null>(null);
   const [testResult, setTestResult] = useState<{
     workflow_files?: string[];
@@ -110,6 +114,8 @@ export function GithubAppIntegrationCard({ orgSlug }: GithubAppIntegrationCardPr
       }),
     [settings?.ci_templates_repo],
   );
+  const savedWorkflowRunsCacheTtlSec =
+    settings?.workflow_runs_cache_ttl_sec ?? DEFAULT_WORKFLOW_RUNS_CACHE_TTL_SEC;
 
   const configured = Boolean(
     settings?.private_key_configured && settings?.github_org && settings?.app_installed,
@@ -117,13 +123,15 @@ export function GithubAppIntegrationCard({ orgSlug }: GithubAppIntegrationCardPr
 
   const isDirty = useMemo(() => {
     const ciChanged = !deepEqual(normalizeCiTemplatesRepo(ciForm), savedCi);
+    const ttlChanged = workflowRunsCacheTtlSec !== savedWorkflowRunsCacheTtlSec;
     return (
       appId.trim() !== savedAppId ||
       privateKey !== privateKeyMasked ||
       webhookSecret !== webhookMasked ||
       githubOrg.trim() !== savedGithubOrg ||
       !deepEqual([...tags].sort(), [...savedTags].sort()) ||
-      ciChanged
+      ciChanged ||
+      ttlChanged
     );
   }, [
     appId,
@@ -135,9 +143,11 @@ export function GithubAppIntegrationCard({ orgSlug }: GithubAppIntegrationCardPr
     savedCi,
     savedGithubOrg,
     savedTags,
+    savedWorkflowRunsCacheTtlSec,
     tags,
     webhookMasked,
     webhookSecret,
+    workflowRunsCacheTtlSec,
   ]);
 
   useEffect(() => {
@@ -148,6 +158,7 @@ export function GithubAppIntegrationCard({ orgSlug }: GithubAppIntegrationCardPr
     setGithubOrg(savedGithubOrg);
     setTags(savedTags);
     setCiForm(savedCi);
+    setWorkflowRunsCacheTtlSec(savedWorkflowRunsCacheTtlSec);
     setDraftTag("");
     setError(null);
     setTestResult(null);
@@ -157,6 +168,7 @@ export function GithubAppIntegrationCard({ orgSlug }: GithubAppIntegrationCardPr
     savedCi,
     savedGithubOrg,
     savedTags,
+    savedWorkflowRunsCacheTtlSec,
     privateKeyMasked,
     webhookMasked,
   ]);
@@ -168,6 +180,7 @@ export function GithubAppIntegrationCard({ orgSlug }: GithubAppIntegrationCardPr
         github_org: githubOrg.trim(),
         repo_tags: tags,
         ci_templates_repo: normalizeCiTemplatesRepo(ciForm),
+        workflow_runs_cache_ttl_sec: workflowRunsCacheTtlSec,
       };
       if (privateKey !== privateKeyMasked) {
         body.private_key = privateKey;
@@ -258,6 +271,10 @@ export function GithubAppIntegrationCard({ orgSlug }: GithubAppIntegrationCardPr
     }
     if (!normalizedCi.cluster_state_repo) {
       setError("Cluster-state repository is required.");
+      return;
+    }
+    if (workflowRunsCacheTtlSec < 5 || workflowRunsCacheTtlSec > 300) {
+      setError("Workflow runs cache TTL must be between 5 and 300 seconds.");
       return;
     }
     saveMutation.mutate();
@@ -429,6 +446,31 @@ export function GithubAppIntegrationCard({ orgSlug }: GithubAppIntegrationCardPr
                     Add
                   </Button>
                 </div>
+              </div>
+            </section>
+
+            <section className="space-y-4">
+              <h3 className="text-sm font-semibold">GitHub Actions caching</h3>
+              <div className="space-y-2">
+                <Label htmlFor="github-workflow-runs-cache-ttl">
+                  Workflow runs cache TTL (seconds)
+                </Label>
+                <Input
+                  id="github-workflow-runs-cache-ttl"
+                  type="number"
+                  min={5}
+                  max={300}
+                  value={workflowRunsCacheTtlSec}
+                  onChange={(e) => {
+                    setWorkflowRunsCacheTtlSec(Number(e.target.value));
+                    setError(null);
+                  }}
+                  disabled={isLoading || saveMutation.isPending}
+                />
+                <p className="text-xs text-muted-foreground">
+                  How long workflow run lists are cached in Redis before re-fetching (5–300).
+                  Active runs always refresh sooner.
+                </p>
               </div>
             </section>
 
