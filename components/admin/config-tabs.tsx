@@ -3,7 +3,6 @@
 import {
   Building2,
   BarChart3,
-  Code2,
   FileCode2,
   KeyRound,
   MessageSquareText,
@@ -67,12 +66,6 @@ const navSections: NavSection[] = [
         label: "Security",
         description: "Scanning and secrets detection policies.",
         icon: ShieldCheck,
-      },
-      {
-        value: "resources",
-        label: "Resources",
-        description: "CPU, memory, and replica limits for citizen apps.",
-        icon: Code2,
       },
       {
         value: "scoring",
@@ -199,23 +192,6 @@ export function ConfigTabs({
             {item.value === "security" && <SecuritySettingsManager orgSlug={orgSlug} />}
 
             {item.value === "scoring" && <ScoringWeightsManager orgSlug={orgSlug} />}
-
-            {item.value === "resources" && (
-              <div className="grid gap-4 sm:grid-cols-3">
-                <div className="space-y-2">
-                  <Label>Max CPU</Label>
-                  <Input defaultValue="2" />
-                </div>
-                <div className="space-y-2">
-                  <Label>Max Memory</Label>
-                  <Input defaultValue="4Gi" />
-                </div>
-                <div className="space-y-2">
-                  <Label>Max Replicas</Label>
-                  <Input defaultValue="5" type="number" />
-                </div>
-              </div>
-            )}
 
             {item.value === "rules" && <RulesManager orgSlug={orgSlug} />}
 

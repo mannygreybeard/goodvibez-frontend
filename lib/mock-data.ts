@@ -344,13 +344,12 @@ security:
   max_critical_vulns: 0
   secrets_scan: true
 
-resources:
-  max_cpu: "2"
-  max_memory: "4Gi"
-  max_replicas: 5
-
 deployment:
   require_approval: true
+  resources:
+    max_cpu: "2"
+    max_memory: "4Gi"
+    max_replicas: 5
   environments:
     - staging
     - production
