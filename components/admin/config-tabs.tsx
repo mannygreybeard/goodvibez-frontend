@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { GithubAppIntegrationCard } from "@/components/admin/github-app-integration-card";
+import { ArgocdIntegrationCard } from "@/components/admin/argocd-integration-card";
 import { CiTemplatesRepoCard } from "@/components/admin/ci-templates-repo-card";
 import { UsersManager } from "@/components/settings/users-manager";
 import { RulesManager } from "./rules-manager";
@@ -250,12 +251,7 @@ export function ConfigTabs({
                   orgSlug={orgSlug}
                   installed={Boolean(config.github_app_installed)}
                 />
-                <div className="rounded-lg border p-4">
-                  <p className="font-medium">ArgoCD</p>
-                  <p className="mt-1 font-mono text-sm text-muted-foreground">
-                    {String(config.argocd_url ?? "Not configured")}
-                  </p>
-                </div>
+                <ArgocdIntegrationCard orgSlug={orgSlug} />
               </div>
             )}
 

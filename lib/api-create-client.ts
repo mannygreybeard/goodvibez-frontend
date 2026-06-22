@@ -65,6 +65,30 @@ export interface PromptRecord {
   content?: string;
 }
 
+export interface WorkflowRun {
+  id: number;
+  name: string;
+  status: string;
+  conclusion: string | null;
+  event: string;
+  branch: string;
+  head_sha: string;
+  created_at: string;
+  updated_at: string;
+  html_url: string;
+  failed_job: string | null;
+  failed_step: string | null;
+}
+
+export interface WorkflowRunLogExcerpt {
+  run_id: number;
+  job_name: string;
+  step_name: string;
+  lines: string[];
+  truncated: boolean;
+  html_url: string;
+}
+
 export function createApiClient(getApiHeaders: GetApiHeadersFn) {
   async function fetchApi<T>(
     path: string,
@@ -508,6 +532,25 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
     return data?.content ?? null;
   }
 
+  async function getWorkflowRuns(orgSlug: string, projectId: string): Promise<WorkflowRun[]> {
+    const data = await fetchApi<{ runs: WorkflowRun[] }>(
+      `/api/projects/${projectId}/github/workflow-runs?limit=10`,
+      orgSlug,
+    );
+    return data.runs ?? [];
+  }
+
+  async function getWorkflowRunLogs(
+    orgSlug: string,
+    projectId: string,
+    runId: number,
+  ): Promise<WorkflowRunLogExcerpt> {
+    return fetchApi<WorkflowRunLogExcerpt>(
+      `/api/projects/${projectId}/github/workflow-runs/${runId}/logs`,
+      orgSlug,
+    );
+  }
+
   async function getApiKeys(orgSlug: string): Promise<ApiKey[]> {
     const data = await fetchOptional<{ api_keys: Array<Record<string, unknown>> }>(
       "/api/admin/api-keys",
@@ -706,9 +749,31 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
       slug: orgSlug,
       sso_enabled: false,
       github_app_installed: true,
-      argocd_url: process.env.NEXT_PUBLIC_ARGOCD_URL ?? "http://argocd.goodvibez.local",
       ...settings,
     };
+  }
+
+  async function getArgocdSettings(
+    orgSlug: string,
+  ): Promise<{ url: string; token_configured: boolean }> {
+    return fetchApi<{ url: string; token_configured: boolean }>(
+      "/api/admin/settings/argocd",
+      orgSlug,
+    );
+  }
+
+  async function updateArgocdSettings(
+    orgSlug: string,
+    body: { url: string; token?: string },
+  ): Promise<{ url: string; token_configured: boolean }> {
+    return fetchApi<{ url: string; token_configured: boolean }>(
+      "/api/admin/settings/argocd",
+      orgSlug,
+      {
+        method: "PUT",
+        body: JSON.stringify(body),
+      },
+    );
   }
 
   async function updateOrgSetting(
@@ -813,6 +878,8 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
     getDeployments,
     getFileTree,
     getFileContent,
+    getWorkflowRuns,
+    getWorkflowRunLogs,
     getApiKeys,
     createApiKey,
     revokeApiKey,
@@ -832,6 +899,8 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
     resetPrompt,
     getOrgConfig,
     updateOrgSetting,
+    getArgocdSettings,
+    updateArgocdSettings,
     testCiTemplatesRepo,
     getOrgUsers,
     createOrgUser,

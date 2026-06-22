@@ -33,6 +33,8 @@ export const {
   getDeployments,
   getFileTree,
   getFileContent,
+  getWorkflowRuns,
+  getWorkflowRunLogs,
   getApiKeys,
   createApiKey,
   revokeApiKey,
@@ -52,10 +54,12 @@ export const {
   resetPrompt,
   getOrgConfig,
   updateOrgSetting,
+  getArgocdSettings,
+  updateArgocdSettings,
   testCiTemplatesRepo,
   getOrgUsers,
   createOrgUser,
   updateOrgUser,
 } = createApiClient(getClientApiHeaders);
 
-export type { ThemePreference, OrgUserRecord, PromptRecord, RulesetRecord, RulesetHistoryRecord } from "./api-create-client";
+export type { ThemePreference, OrgUserRecord, PromptRecord, RulesetRecord, RulesetHistoryRecord, WorkflowRun, WorkflowRunLogExcerpt } from "./api-create-client";
