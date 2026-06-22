@@ -4,7 +4,7 @@ import { getOrgContext } from "@/lib/org-context";
 import { getMyProjects, getActivity } from "@/lib/api-client";
 import { AppCard } from "@/components/marketplace/app-card";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
 const activityIcons = {

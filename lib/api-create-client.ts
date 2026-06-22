@@ -90,8 +90,10 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
     orgSlug: string,
     options?: RequestInit & { auth?: ApiAuthScope },
   ): Promise<T> {
-    const auth = options?.auth ?? "org";
-    const { auth: _auth, ...fetchOptions } = options ?? {};
+    const { auth = "org", ...fetchOptions } = {
+      ...options,
+      auth: options?.auth ?? "org",
+    };
     const headers = await getApiHeaders(orgSlug, auth);
 
     const res = await fetch(`${API_URL}${path}`, {
@@ -724,6 +726,7 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
     github_org: string;
     repo_tags: string[];
     ci_templates_repo: Record<string, unknown>;
+    workflow_runs_cache_ttl_sec: number;
   }> {
     return fetchApi("/api/admin/settings/github", orgSlug);
   }
@@ -738,6 +741,7 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
       github_org: string;
       repo_tags: string[];
       ci_templates_repo: Record<string, unknown>;
+      workflow_runs_cache_ttl_sec?: number;
     },
   ): Promise<{
     app_id: string;
@@ -747,6 +751,7 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
     github_org: string;
     repo_tags: string[];
     ci_templates_repo: Record<string, unknown>;
+    workflow_runs_cache_ttl_sec: number;
   }> {
     return fetchApi("/api/admin/settings/github", orgSlug, {
       method: "PUT",
@@ -771,8 +776,8 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
 
   async function getArgocdSettings(
     orgSlug: string,
-  ): Promise<{ url: string; token_configured: boolean }> {
-    return fetchApi<{ url: string; token_configured: boolean }>(
+  ): Promise<{ url: string; token_configured: boolean; health_cache_ttl_sec: number }> {
+    return fetchApi<{ url: string; token_configured: boolean; health_cache_ttl_sec: number }>(
       "/api/admin/settings/argocd",
       orgSlug,
     );
@@ -780,9 +785,9 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
 
   async function updateArgocdSettings(
     orgSlug: string,
-    body: { url: string; token?: string },
-  ): Promise<{ url: string; token_configured: boolean }> {
-    return fetchApi<{ url: string; token_configured: boolean }>(
+    body: { url: string; token?: string; health_cache_ttl_sec?: number },
+  ): Promise<{ url: string; token_configured: boolean; health_cache_ttl_sec: number }> {
+    return fetchApi<{ url: string; token_configured: boolean; health_cache_ttl_sec: number }>(
       "/api/admin/settings/argocd",
       orgSlug,
       {

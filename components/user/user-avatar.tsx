@@ -66,6 +66,8 @@ export function UserAvatar({
   }, [avatarUrl, orgSlug]);
 
   const content = src ? (
+    // Blob URLs from authenticated avatar fetch; next/image does not support blob: src.
+    // eslint-disable-next-line @next/next/no-img-element
     <img
       src={src}
       alt={name}

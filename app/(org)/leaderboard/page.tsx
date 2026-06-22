@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Trophy, Medal } from "lucide-react";
+import { Trophy } from "lucide-react";
 import { getOrgContext } from "@/lib/org-context";
 import { getContributors, getTopApps } from "@/lib/api-client";
 import { ContributorsList } from "@/components/leaderboard/contributors-list";
