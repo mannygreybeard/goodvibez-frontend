@@ -12,12 +12,16 @@ Next.js 15 frontend for the GoodVibez citizen developer platform.
 
 ## Quick Start
 
+**Prerequisites:** Node 20+
+
 ```bash
 cd goodvibez-frontend
-npm install
-cp .env.example .env.local   # optional — defaults work for local demo
-npm run dev
+make install
+cp .env.demo.local.example .env.local   # optional — defaults work for local demo
+make run
 ```
+
+Other targets: `make lint`, `make audit`, `make check`, `make build`. Run `make help` for the full list.
 
 Open [http://localhost:3000](http://localhost:3000) — redirects to `/dashboard` with mock data.
 
