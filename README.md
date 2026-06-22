@@ -38,7 +38,7 @@ Use `.env.demo.local.example` for demo mode or `.env.development.local.example` 
 | `/auth/login` | Email/password sign-in + SSO when configured |
 | `/dashboard` | User-owned apps, activity, quick actions |
 | `/app-library` | Trending, latest, popular (5 each) + searchable full library (name, owner, tags, votes) |
-| `/projects/[id]` | Project detail with scores, code, deployments |
+| `/projects/[id]` | Project detail — Overview SSR; Security/Grades/Code/Deployment lazy-loaded on tab open |
 | `/org-tools` | Org-approved promoted apps |
 | `/leaderboard` | Top contributors and apps |
 | `/admin` | Org admin config tabs (General, Prompts, Users, Integrations, …) |

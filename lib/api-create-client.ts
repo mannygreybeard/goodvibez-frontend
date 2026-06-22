@@ -375,19 +375,17 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
     projectId: string,
   ): Promise<AppProject | null> {
     const fallback = MOCK_PROJECTS.find((p) => p.id === projectId) ?? null;
-    const user = await getCurrentUser(orgSlug).catch(() => null);
     try {
       const project = await fetchApi<Record<string, unknown>>(
         `/api/projects/${projectId}`,
         orgSlug,
       );
       return mapProject(project as unknown as Parameters<typeof mapProject>[0], {
-        can_delete:
-          (project.can_delete as boolean | undefined) ??
-          user?.role === "admin",
+        can_delete: (project.can_delete as boolean | undefined) ?? false,
       });
     } catch (err) {
       if (USE_MOCK_FALLBACK) {
+        const user = await getCurrentUser(orgSlug).catch(() => null);
         if (fallback && user) {
           return {
             ...fallback,
@@ -1049,6 +1047,7 @@ export interface ProjectScoresResponse {
     composite_score: number | null;
   };
   history: Array<{
+    id?: string;
     computed_at: string | null;
     security_score: number | null;
     pipeline_score: number | null;

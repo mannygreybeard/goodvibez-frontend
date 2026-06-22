@@ -1,53 +1,22 @@
 import { notFound } from "next/navigation";
 import { Github, ThumbsUp, User } from "lucide-react";
 import { getOrgContext } from "@/lib/org-context";
-import {
-  getProject,
-  getDeployments,
-  getFileTree,
-  getProjectScores,
-  getProjectSecurity,
-} from "@/lib/api-client";
+import { getProject } from "@/lib/api-client";
 import { getProjectScores as buildScoreBadges } from "@/lib/mock-data";
 import { ScoreBadges } from "@/components/projects/score-badges";
-import { CodeBrowser } from "@/components/projects/code-browser";
-import { ArgoCdStatus } from "@/components/projects/argocd-status";
-import { WorkflowRunsPanel } from "@/components/projects/workflow-runs-panel";
 import { ProjectDeleteButton } from "@/components/projects/project-delete-button";
 import { ProjectVoteSection } from "@/components/app-library/project-vote-section";
-import { ProjectSecurityTab } from "@/components/projects/project-security-tab";
-import { ProjectGradesTab } from "@/components/projects/project-grades-tab";
+import { ProjectSecurityTabLoader } from "@/components/projects/project-security-tab-loader";
+import { ProjectGradesTabLoader } from "@/components/projects/project-grades-tab-loader";
+import { ProjectCodeTabLoader } from "@/components/projects/project-code-tab-loader";
+import { ProjectDeploymentsTabLoader } from "@/components/projects/project-deployments-tab-loader";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import type { ProjectScoresResponse, ProjectSecurityResponse } from "@/lib/api-create-client";
 
 interface ProjectPageProps {
   params: Promise<{ id: string }>;
 }
-
-const emptyScores: ProjectScoresResponse = {
-  current: {
-    security_score: null,
-    pipeline_score: null,
-    community_score: null,
-    composite_score: null,
-  },
-  history: [],
-};
-
-const emptySecurity = (project: { id: string; name: string }): ProjectSecurityResponse => ({
-  project_id: project.id,
-  project_name: project.name,
-  submission_id: null,
-  scanned_at: null,
-  security_score: null,
-  composite_score: null,
-  findings: [],
-  agent_report_markdown:
-    "# Security Report\n\nNo scan data yet. Submit or re-submit the project to run security scans.",
-  report: {},
-});
 
 export default async function ProjectPage({ params }: ProjectPageProps) {
   const { id } = await params;
@@ -57,14 +26,6 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
   if (!project) notFound();
 
   const isOwner = project.is_owner === true;
-
-  const [deployments, files, scoresResult, securityResult] = await Promise.all([
-    isOwner ? getDeployments(org.slug, id) : Promise.resolve([]),
-    isOwner ? getFileTree(org.slug, id) : Promise.resolve([]),
-    getProjectScores(org.slug, id).catch(() => emptyScores),
-    getProjectSecurity(org.slug, id).catch(() => emptySecurity(project)),
-  ]);
-
   const scores = buildScoreBadges(project);
 
   return (
@@ -182,26 +143,22 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
         </TabsContent>
 
         <TabsContent value="security">
-          <ProjectSecurityTab security={securityResult} />
+          <ProjectSecurityTabLoader
+            orgSlug={org.slug}
+            projectId={id}
+            projectName={project.name}
+          />
         </TabsContent>
 
         {isOwner && (
           <TabsContent value="code">
-            <CodeBrowser orgSlug={org.slug} projectId={id} files={files} />
+            <ProjectCodeTabLoader orgSlug={org.slug} projectId={id} />
           </TabsContent>
         )}
 
         {isOwner && (
-          <TabsContent value="deployments" className="space-y-4">
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">Cluster Status (ArgoCD)</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ArgoCdStatus deployments={deployments} />
-              </CardContent>
-            </Card>
-            <WorkflowRunsPanel
+          <TabsContent value="deployments">
+            <ProjectDeploymentsTabLoader
               orgSlug={org.slug}
               projectId={id}
               githubRepo={project.github_repo}
@@ -209,8 +166,8 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
           </TabsContent>
         )}
 
-        <TabsContent value="grades" className="space-y-4">
-          <ProjectGradesTab scores={scoresResult} />
+        <TabsContent value="grades">
+          <ProjectGradesTabLoader orgSlug={org.slug} projectId={id} />
         </TabsContent>
       </Tabs>
     </div>

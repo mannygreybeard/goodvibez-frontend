@@ -58,6 +58,8 @@ Pages fetch data via `lib/api-client.ts` in Server Components. The API client:
 
 Interactive features (API key CRUD, org rules versioning, org creation) use TanStack Query with the same API client functions.
 
+Project detail tabs (Security, Grades, Code, Deployment) use client-side loaders (`components/projects/project-*-tab-loader.tsx`) that fetch on tab open via `api-client.client.ts`. Initial SSR loads only `getProject()`.
+
 ### Org Context
 
 `lib/org-context.ts` extracts org slug from the `Host` header:
@@ -75,7 +77,7 @@ components/
 ├── layout/       # app-header, header-nav, org-switcher, user-profile-menu
 ├── app-library/  # app-library-view, library-section, library-search, library-app-card, vote-buttons
 ├── marketplace/  # app-card (shared card component)
-├── projects/     # code-browser, score-badges, argocd-status
+├── projects/     # code-browser, score-badges, argocd-status, project-*-tab-loader
 ├── admin/        # config-tabs (sidebar layout), rules-manager, rules-json-diff, prompts-manager, platform-admin
 ├── docs/         # agent-workflow-guide, example-prompts-grid
 ├── leaderboard/  # contributors-list

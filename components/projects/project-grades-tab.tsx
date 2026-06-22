@@ -20,7 +20,7 @@ export function ProjectGradesTab({ scores }: ProjectGradesTabProps) {
           <div className="space-y-3">
             {scores.history.map((entry, index) => (
               <div
-                key={entry.computed_at ?? `entry-${index}`}
+                key={entry.id ?? `entry-${index}`}
                 className="flex flex-col gap-2 rounded-lg border px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between"
               >
                 <span className="text-muted-foreground">
