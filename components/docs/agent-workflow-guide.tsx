@@ -46,15 +46,19 @@ function StepList({ steps }: { steps: WorkflowStep[] }) {
   );
 }
 
+function mcpBaseUrl(apiUrl: string): string {
+  return `${apiUrl.replace(/\/$/, "")}/mcp`;
+}
+
 function cursorMcpJson(apiUrl: string, orgSlug: string) {
+  const mcpUrl = mcpBaseUrl(apiUrl);
   return `{
   "mcpServers": {
     "goodvibez": {
-      "command": "goodvibez-mcp",
-      "env": {
-        "GOODVIBEZ_API_URL": "${apiUrl}",
-        "GOODVIBEZ_ORG_SLUG": "${orgSlug}",
-        "GOODVIBEZ_API_KEY": "gv_live_your_key_here"
+      "url": "${mcpUrl}",
+      "headers": {
+        "X-Org-Slug": "${orgSlug}",
+        "X-API-Key": "gv_live_your_key_here"
       }
     }
   }
@@ -62,21 +66,15 @@ function cursorMcpJson(apiUrl: string, orgSlug: string) {
 }
 
 function claudeMcpAdd(apiUrl: string, orgSlug: string) {
-  return `claude mcp add --transport stdio goodvibez \\
-  --env GOODVIBEZ_API_URL=${apiUrl} \\
-  --env GOODVIBEZ_ORG_SLUG=${orgSlug} \\
-  --env GOODVIBEZ_API_KEY=gv_your_key_here \\
-  -- goodvibez-mcp`;
+  const mcpUrl = mcpBaseUrl(apiUrl);
+  return `claude mcp add --transport http goodvibez \\
+  --url ${mcpUrl} \\
+  --header "X-Org-Slug: ${orgSlug}" \\
+  --header "X-API-Key: gv_your_key_here"`;
 }
 
 function cursorSteps(apiUrl: string, orgSlug: string, orgDisplayName: string): WorkflowStep[] {
   return [
-    {
-      title: "Install the GoodVibez MCP server",
-      icon: Terminal,
-      body: "Install the Python package on your machine. Cursor launches it as a local stdio process.",
-      code: "pip install goodvibez-mcp",
-    },
     {
       title: "Create an API key",
       icon: KeyRound,
@@ -84,7 +82,7 @@ function cursorSteps(apiUrl: string, orgSlug: string, orgDisplayName: string): W
         <>
           Open the <span className="text-vibe-blue">profile menu</span> and create an API key for{" "}
           {orgDisplayName}. You will pass it as{" "}
-          <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">GOODVIBEZ_API_KEY</code> in the
+          <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">X-API-Key</code> in the
           next step. Keys are org-scoped and inherit your RBAC permissions.
         </>
       ),
@@ -94,8 +92,9 @@ function cursorSteps(apiUrl: string, orgSlug: string, orgDisplayName: string): W
       icon: Terminal,
       body: (
         <>
-          Add the server to <code className="font-mono text-xs">~/.cursor/mcp.json</code> (global) or{" "}
-          <code className="font-mono text-xs">.cursor/mcp.json</code> (project). Restart Cursor, then
+          Add the remote MCP server to <code className="font-mono text-xs">~/.cursor/mcp.json</code>{" "}
+          (global) or <code className="font-mono text-xs">.cursor/mcp.json</code> (project). No local
+          install required — Cursor connects to GoodVibez over streamable HTTP. Restart Cursor, then
           confirm <code className="font-mono text-xs">goodvibez</code> is connected under{" "}
           <strong className="font-medium text-foreground">Settings → Tools &amp; MCP</strong>.
         </>
@@ -168,7 +167,7 @@ function cursorSteps(apiUrl: string, orgSlug: string, orgDisplayName: string): W
       body: (
         <>
           The agent calls <code className="font-mono text-xs">validate_submission</code> with{" "}
-          <code className="font-mono text-xs">zip_path</code> and fixes any reported errors.
+          <code className="font-mono text-xs">zip_base64</code> and fixes any reported errors.
         </>
       ),
     },
@@ -192,20 +191,14 @@ function cursorSteps(apiUrl: string, orgSlug: string, orgDisplayName: string): W
 function claudeCodeSteps(apiUrl: string, orgSlug: string, orgDisplayName: string): WorkflowStep[] {
   return [
     {
-      title: "Install the GoodVibez MCP server",
-      icon: Terminal,
-      body: "Install the Python package before registering it with Claude Code.",
-      code: "pip install goodvibez-mcp",
-    },
-    {
       title: "Create an API key",
       icon: KeyRound,
       body: (
         <>
           Open the <span className="text-vibe-blue">profile menu</span> and create an API key for{" "}
           {orgDisplayName}. Use it as{" "}
-          <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">GOODVIBEZ_API_KEY</code> when
-          adding the server.
+          <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">X-API-Key</code> when
+          registering the server.
         </>
       ),
     },
@@ -214,9 +207,10 @@ function claudeCodeSteps(apiUrl: string, orgSlug: string, orgDisplayName: string
       icon: Terminal,
       body: (
         <>
-          Run from your project directory. Use <code className="font-mono text-xs">--scope project</code>{" "}
-          to write a team-shared <code className="font-mono text-xs">.mcp.json</code>, or omit the flag
-          for a local-only entry in <code className="font-mono text-xs">~/.claude.json</code>.
+          Run from your project directory. Claude Code connects to GoodVibez over remote HTTP — no
+          local Python package. Use <code className="font-mono text-xs">--scope project</code> to write a
+          team-shared <code className="font-mono text-xs">.mcp.json</code>, or omit the flag for a
+          local-only entry in <code className="font-mono text-xs">~/.claude.json</code>.
         </>
       ),
       code: claudeMcpAdd(apiUrl, orgSlug),
@@ -296,7 +290,7 @@ function claudeCodeSteps(apiUrl: string, orgSlug: string, orgDisplayName: string
       body: (
         <>
           The agent calls <code className="font-mono text-xs">validate_submission</code> with{" "}
-          <code className="font-mono text-xs">zip_path</code> and fixes any reported errors.
+          <code className="font-mono text-xs">zip_base64</code> and fixes any reported errors.
         </>
       ),
     },
