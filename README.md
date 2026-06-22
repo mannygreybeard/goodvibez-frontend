@@ -21,7 +21,7 @@ cp .env.demo.local.example .env.local   # optional — defaults work for local d
 make run
 ```
 
-Other targets: `make lint`, `make audit`, `make check`, `make build`. Run `make help` for the full list.
+Other targets: `make lint`, `make audit`, `make check`, `make clean`, `make build`. Run `make help` for the full list.
 
 Open [http://localhost:3000](http://localhost:3000) — redirects to `/dashboard` with mock data.
 
