@@ -12,6 +12,7 @@ import { getProjectScores as buildScoreBadges } from "@/lib/mock-data";
 import { ScoreBadges } from "@/components/projects/score-badges";
 import { CodeBrowser } from "@/components/projects/code-browser";
 import { ArgoCdStatus } from "@/components/projects/argocd-status";
+import { WorkflowRunsPanel } from "@/components/projects/workflow-runs-panel";
 import { ProjectDeleteButton } from "@/components/projects/project-delete-button";
 import { ProjectVoteSection } from "@/components/app-library/project-vote-section";
 import { ProjectSecurityTab } from "@/components/projects/project-security-tab";
@@ -191,8 +192,20 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
         )}
 
         {isOwner && (
-          <TabsContent value="deployments">
-            <ArgoCdStatus deployments={deployments} />
+          <TabsContent value="deployments" className="space-y-4">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Cluster Status (ArgoCD)</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ArgoCdStatus deployments={deployments} />
+              </CardContent>
+            </Card>
+            <WorkflowRunsPanel
+              orgSlug={org.slug}
+              projectId={id}
+              githubRepo={project.github_repo}
+            />
           </TabsContent>
         )}
 
