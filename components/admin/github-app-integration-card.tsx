@@ -1,9 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Settings, X } from "lucide-react";
+import { Loader2, PlugZap, Settings, X } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { getOrgConfig, updateOrgSetting } from "@/lib/api-client.client";
+import {
+  getGithubSettings,
+  testCiTemplatesRepo,
+  updateGithubSettings,
+} from "@/lib/api-client.client";
 import { deepEqual } from "@/lib/settings-diff";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -17,33 +21,46 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 
+const MASKED_SECRET = "••••••••";
 const DEFAULT_REPO_TAGS = ["goodvibez", "citizen-app"];
 const TAG_PATTERN = /^[a-z0-9][a-z0-9-]{0,34}$/;
 
+export interface CiTemplatesRepoValue {
+  repo: string;
+  branch: string;
+  workflows_path: string;
+  scaffold_path: string;
+  reusable_workflow_ref: string;
+  cluster_state_repo: string;
+  citizen_namespace: string;
+}
+
+const CI_DEFAULTS: CiTemplatesRepoValue = {
+  repo: "",
+  branch: "main",
+  workflows_path: "caller",
+  scaffold_path: "templates/k8s",
+  reusable_workflow_ref: "main",
+  cluster_state_repo: "",
+  citizen_namespace: "citizen",
+};
+
 interface GithubAppIntegrationCardProps {
   orgSlug: string;
-  installed: boolean;
 }
 
-function readGithubOrgName(config: Record<string, unknown> | undefined): string {
-  const setting = config?.github_org;
-  if (setting && typeof setting === "object" && setting !== null && "name" in setting) {
-    const name = (setting as { name: unknown }).name;
-    if (typeof name === "string") return name;
-  }
-  return "";
-}
-
-function readRepoTags(config: Record<string, unknown> | undefined): string[] {
-  const setting = config?.repo_tags;
-  if (setting && typeof setting === "object" && setting !== null && "names" in setting) {
-    const names = (setting as { names: unknown }).names;
-    if (Array.isArray(names)) {
-      return names.filter((name): name is string => typeof name === "string");
-    }
-  }
-  return DEFAULT_REPO_TAGS;
+function normalizeCiTemplatesRepo(value: CiTemplatesRepoValue): CiTemplatesRepoValue {
+  return {
+    repo: value.repo.trim(),
+    branch: value.branch.trim() || "main",
+    workflows_path: value.workflows_path.trim() || "caller",
+    scaffold_path: value.scaffold_path.trim() || "templates/k8s",
+    reusable_workflow_ref: value.reusable_workflow_ref.trim() || value.branch.trim() || "main",
+    cluster_state_repo: value.cluster_state_repo.trim(),
+    citizen_namespace: value.citizen_namespace.trim() || "citizen",
+  };
 }
 
 function validateTag(tag: string): string | null {
@@ -56,48 +73,136 @@ function validateTag(tag: string): string | null {
   return null;
 }
 
-export function GithubAppIntegrationCard({ orgSlug, installed }: GithubAppIntegrationCardProps) {
+export function GithubAppIntegrationCard({ orgSlug }: GithubAppIntegrationCardProps) {
   const queryClient = useQueryClient();
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [appId, setAppId] = useState("");
+  const [privateKey, setPrivateKey] = useState("");
+  const [webhookSecret, setWebhookSecret] = useState("");
   const [githubOrg, setGithubOrg] = useState("");
   const [tags, setTags] = useState<string[]>(DEFAULT_REPO_TAGS);
   const [draftTag, setDraftTag] = useState("");
+  const [ciForm, setCiForm] = useState<CiTemplatesRepoValue>(CI_DEFAULTS);
   const [error, setError] = useState<string | null>(null);
+  const [testResult, setTestResult] = useState<{
+    workflow_files?: string[];
+    scaffold_files?: string[];
+  } | null>(null);
 
-  const { data: config, isLoading } = useQuery({
-    queryKey: ["org-config", orgSlug],
-    queryFn: () => getOrgConfig(orgSlug),
+  const { data: settings, isLoading } = useQuery({
+    queryKey: ["github-settings", orgSlug],
+    queryFn: () => getGithubSettings(orgSlug),
   });
 
-  const savedGithubOrg = readGithubOrgName(config);
-  const savedTags = readRepoTags(config);
-  const isDirty = useMemo(
-    () =>
-      githubOrg.trim() !== savedGithubOrg ||
-      !deepEqual([...tags].sort(), [...savedTags].sort()),
-    [githubOrg, savedGithubOrg, savedTags, tags],
+  const savedAppId = settings?.app_id ?? "";
+  const privateKeyMasked = settings?.private_key_configured ? MASKED_SECRET : "";
+  const webhookMasked = settings?.webhook_secret_configured ? MASKED_SECRET : "";
+  const savedGithubOrg = settings?.github_org ?? "";
+  const savedTags = useMemo(
+    () => settings?.repo_tags ?? DEFAULT_REPO_TAGS,
+    [settings?.repo_tags],
   );
+  const savedCi = useMemo(
+    () =>
+      normalizeCiTemplatesRepo({
+        ...CI_DEFAULTS,
+        ...(settings?.ci_templates_repo as Partial<CiTemplatesRepoValue> | undefined),
+      }),
+    [settings?.ci_templates_repo],
+  );
+
+  const configured = Boolean(
+    settings?.private_key_configured && settings?.github_org && settings?.app_installed,
+  );
+
+  const isDirty = useMemo(() => {
+    const ciChanged = !deepEqual(normalizeCiTemplatesRepo(ciForm), savedCi);
+    return (
+      appId.trim() !== savedAppId ||
+      privateKey !== privateKeyMasked ||
+      webhookSecret !== webhookMasked ||
+      githubOrg.trim() !== savedGithubOrg ||
+      !deepEqual([...tags].sort(), [...savedTags].sort()) ||
+      ciChanged
+    );
+  }, [
+    appId,
+    ciForm,
+    githubOrg,
+    privateKey,
+    privateKeyMasked,
+    savedAppId,
+    savedCi,
+    savedGithubOrg,
+    savedTags,
+    tags,
+    webhookMasked,
+    webhookSecret,
+  ]);
 
   useEffect(() => {
     if (!dialogOpen) return;
-    setGithubOrg(readGithubOrgName(config));
-    setTags(readRepoTags(config));
+    setAppId(savedAppId);
+    setPrivateKey(privateKeyMasked);
+    setWebhookSecret(webhookMasked);
+    setGithubOrg(savedGithubOrg);
+    setTags(savedTags);
+    setCiForm(savedCi);
     setDraftTag("");
     setError(null);
-  }, [config, dialogOpen]);
+    setTestResult(null);
+  }, [
+    dialogOpen,
+    savedAppId,
+    savedCi,
+    savedGithubOrg,
+    savedTags,
+    privateKeyMasked,
+    webhookMasked,
+  ]);
 
   const saveMutation = useMutation({
-    mutationFn: async ({ orgName, tagNames }: { orgName: string; tagNames: string[] }) => {
-      await updateOrgSetting(orgSlug, "github_org", { name: orgName });
-      await updateOrgSetting(orgSlug, "repo_tags", { names: tagNames });
+    mutationFn: async () => {
+      const body: Record<string, unknown> = {
+        app_id: appId.trim(),
+        github_org: githubOrg.trim(),
+        repo_tags: tags,
+        ci_templates_repo: normalizeCiTemplatesRepo(ciForm),
+      };
+      if (privateKey !== privateKeyMasked) {
+        body.private_key = privateKey;
+      } else if (privateKeyMasked) {
+        body.private_key = MASKED_SECRET;
+      }
+      if (webhookSecret !== webhookMasked) {
+        body.webhook_secret = webhookSecret;
+        body.clear_webhook_secret = webhookSecret.trim() === "";
+      } else if (webhookMasked) {
+        body.webhook_secret = MASKED_SECRET;
+      }
+      return updateGithubSettings(orgSlug, body as Parameters<typeof updateGithubSettings>[1]);
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["github-settings", orgSlug] });
       queryClient.invalidateQueries({ queryKey: ["org-config", orgSlug] });
       setDialogOpen(false);
       setError(null);
     },
     onError: (err: Error) => {
       setError(err.message || "Failed to save GitHub settings.");
+    },
+  });
+
+  const testMutation = useMutation({
+    mutationFn: () =>
+      testCiTemplatesRepo(orgSlug, normalizeCiTemplatesRepo(ciForm) as unknown as Record<string, unknown>),
+    onSuccess: (data) => {
+      setTestResult(data);
+      setError(null);
+    },
+    onError: (err: Error) => {
+      setTestResult(null);
+      setError(err.message || "Connection test failed.");
     },
   });
 
@@ -127,7 +232,18 @@ export function GithubAppIntegrationCard({ orgSlug, installed }: GithubAppIntegr
   };
 
   const handleSave = () => {
+    const trimmedAppId = appId.trim();
     const trimmedOrg = githubOrg.trim();
+    const normalizedCi = normalizeCiTemplatesRepo(ciForm);
+
+    if (!trimmedAppId) {
+      setError("Enter your GitHub App ID.");
+      return;
+    }
+    if (!settings?.private_key_configured && !privateKey.trim()) {
+      setError("Paste your GitHub App private key.");
+      return;
+    }
     if (!trimmedOrg) {
       setError("Enter your GitHub organization login (e.g. espresso-life).");
       return;
@@ -136,133 +252,290 @@ export function GithubAppIntegrationCard({ orgSlug, installed }: GithubAppIntegr
       setError("Add at least one repository tag.");
       return;
     }
-    saveMutation.mutate({ orgName: trimmedOrg, tagNames: tags });
-  };
-
-  const handleResetDefaults = () => {
-    setTags(DEFAULT_REPO_TAGS);
-    setDraftTag("");
-    setError(null);
+    if (!normalizedCi.repo) {
+      setError("CI templates repository (owner/name) is required.");
+      return;
+    }
+    if (!normalizedCi.cluster_state_repo) {
+      setError("Cluster-state repository is required.");
+      return;
+    }
+    saveMutation.mutate();
   };
 
   return (
     <>
-      <div className="rounded-lg border p-4">
+      <div className="rounded-lg border p-4 sm:col-span-2">
         <div className="flex items-center justify-between gap-3">
-          <p className="font-medium">GitHub App</p>
+          <div>
+            <p className="font-medium">GitHub</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              App credentials, target org, repo tags, and CI templates for citizen apps.
+            </p>
+          </div>
           <div className="flex items-center gap-2">
-            <Badge variant={installed ? "success" : "warning"}>
-              {installed ? "Installed" : "Not installed"}
+            <Badge variant={configured ? "success" : "warning"}>
+              {configured ? "Configured" : "Not configured"}
             </Badge>
-            {installed && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8"
-                onClick={() => setDialogOpen(true)}
-                aria-label="GitHub App settings"
-              >
-                <Settings className="h-4 w-4" />
-              </Button>
-            )}
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8"
+              onClick={() => setDialogOpen(true)}
+              aria-label="GitHub settings"
+            >
+              <Settings className="h-4 w-4" />
+            </Button>
           </div>
         </div>
-        {!installed && (
-          <p className="mt-2 text-sm text-muted-foreground">
-            Install the GoodVibez GitHub App on your organization before submitting projects.
-          </p>
-        )}
+        <p className="mt-2 font-mono text-sm text-muted-foreground">
+          {configured
+            ? `${savedGithubOrg} · ${savedCi.repo || "no CI repo"}`
+            : "Configure App ID, private key, org, and CI templates to enable submissions."}
+        </p>
       </div>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>GitHub App settings</DialogTitle>
+            <DialogTitle>GitHub integration</DialogTitle>
             <DialogDescription>
-              Configure where new repositories are created and which topics are applied when
-              agents submit projects.
+              Connect your GitHub App, target organization, repository tags, and CI workflow
+              templates used when agents submit projects.
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-6">
-            <div className="space-y-2">
-              <Label htmlFor="github-org">GitHub organization</Label>
-              <Input
-                id="github-org"
-                placeholder="espresso-life"
-                value={githubOrg}
-                onChange={(e) => {
-                  setGithubOrg(e.target.value);
-                  setError(null);
-                }}
-                disabled={isLoading || saveMutation.isPending}
-              />
-              <p className="text-xs text-muted-foreground">
-                Repo names use the GoodVibez org slug as a prefix (e.g.{" "}
-                <span className="font-mono">{orgSlug}-my-app</span>).
-              </p>
-            </div>
-
-            <div className="space-y-2">
-              <Label>Repository tags</Label>
-              <div className="flex flex-wrap gap-2 min-h-[2rem]">
-                {tags.map((tag) => (
-                  <Badge key={tag} variant="secondary" className="gap-1 pr-1">
-                    {tag}
-                    <button
-                      type="button"
-                      className="rounded-sm p-0.5 hover:bg-muted"
-                      onClick={() => removeTag(tag)}
-                      disabled={isLoading || saveMutation.isPending}
-                      aria-label={`Remove ${tag}`}
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  </Badge>
-                ))}
+          <div className="space-y-8">
+            <section className="space-y-4">
+              <h3 className="text-sm font-semibold">GitHub App credentials</h3>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2 sm:col-span-2">
+                  <Label htmlFor="github-app-id">App ID</Label>
+                  <Input
+                    id="github-app-id"
+                    placeholder="4082558"
+                    value={appId}
+                    onChange={(e) => {
+                      setAppId(e.target.value);
+                      setError(null);
+                    }}
+                    disabled={isLoading || saveMutation.isPending}
+                  />
+                </div>
+                <div className="space-y-2 sm:col-span-2">
+                  <Label htmlFor="github-private-key">Private key</Label>
+                  <Textarea
+                    id="github-private-key"
+                    className="min-h-[120px] font-mono text-xs"
+                    placeholder="-----BEGIN RSA PRIVATE KEY-----"
+                    value={privateKey}
+                    onChange={(e) => {
+                      setPrivateKey(e.target.value);
+                      setError(null);
+                    }}
+                    disabled={isLoading || saveMutation.isPending}
+                  />
+                  {settings?.private_key_configured && (
+                    <p className="text-xs text-muted-foreground">
+                      A private key is saved. Paste a new key to replace it.
+                    </p>
+                  )}
+                </div>
+                <div className="space-y-2 sm:col-span-2">
+                  <Label htmlFor="github-webhook-secret">Webhook secret (optional)</Label>
+                  <Input
+                    id="github-webhook-secret"
+                    type="password"
+                    placeholder="For future GitHub webhooks"
+                    value={webhookSecret}
+                    onChange={(e) => {
+                      setWebhookSecret(e.target.value);
+                      setError(null);
+                    }}
+                    disabled={isLoading || saveMutation.isPending}
+                  />
+                  {settings?.webhook_secret_configured && (
+                    <p className="text-xs text-muted-foreground">
+                      A webhook secret is saved. Enter a new value to replace it, or clear the
+                      field and save to remove it.
+                    </p>
+                  )}
+                </div>
               </div>
-              <div className="flex gap-2">
+            </section>
+
+            <section className="space-y-4">
+              <h3 className="text-sm font-semibold">Target organization</h3>
+              <div className="space-y-2">
+                <Label htmlFor="github-org">GitHub organization</Label>
                 <Input
-                  placeholder="python"
-                  value={draftTag}
+                  id="github-org"
+                  placeholder="espresso-life"
+                  value={githubOrg}
                   onChange={(e) => {
-                    setDraftTag(e.target.value);
+                    setGithubOrg(e.target.value);
                     setError(null);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      addTag();
-                    }
                   }}
                   disabled={isLoading || saveMutation.isPending}
                 />
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={addTag}
-                  disabled={isLoading || saveMutation.isPending}
-                >
-                  Add
-                </Button>
+                <p className="text-xs text-muted-foreground">
+                  Repo names use the GoodVibez org slug as a prefix (e.g.{" "}
+                  <span className="font-mono">{orgSlug}-my-app</span>). Install the GitHub App on
+                  this organization before saving.
+                </p>
               </div>
-              <p className="text-xs text-muted-foreground">
-                Applied as GitHub topics on new repos. Defaults: {DEFAULT_REPO_TAGS.join(", ")}.
-              </p>
-            </div>
+
+              <div className="space-y-2">
+                <Label>Repository tags</Label>
+                <div className="flex flex-wrap gap-2 min-h-[2rem]">
+                  {tags.map((tag) => (
+                    <Badge key={tag} variant="secondary" className="gap-1 pr-1">
+                      {tag}
+                      <button
+                        type="button"
+                        className="rounded-sm p-0.5 hover:bg-muted"
+                        onClick={() => removeTag(tag)}
+                        disabled={isLoading || saveMutation.isPending}
+                        aria-label={`Remove ${tag}`}
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </Badge>
+                  ))}
+                </div>
+                <div className="flex gap-2">
+                  <Input
+                    placeholder="python"
+                    value={draftTag}
+                    onChange={(e) => {
+                      setDraftTag(e.target.value);
+                      setError(null);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        addTag();
+                      }
+                    }}
+                    disabled={isLoading || saveMutation.isPending}
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={addTag}
+                    disabled={isLoading || saveMutation.isPending}
+                  >
+                    Add
+                  </Button>
+                </div>
+              </div>
+            </section>
+
+            <section className="space-y-4">
+              <h3 className="text-sm font-semibold">CI templates repository</h3>
+              <div className="grid gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="ci-repo">Templates repo (owner/name)</Label>
+                  <Input
+                    id="ci-repo"
+                    placeholder="espresso-life/goodvibez-ci"
+                    value={ciForm.repo}
+                    onChange={(e) => setCiForm((f) => ({ ...f, repo: e.target.value }))}
+                  />
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="ci-branch">Branch</Label>
+                    <Input
+                      id="ci-branch"
+                      value={ciForm.branch}
+                      onChange={(e) => setCiForm((f) => ({ ...f, branch: e.target.value }))}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="ci-ref">Reusable workflow ref</Label>
+                    <Input
+                      id="ci-ref"
+                      value={ciForm.reusable_workflow_ref}
+                      onChange={(e) =>
+                        setCiForm((f) => ({ ...f, reusable_workflow_ref: e.target.value }))
+                      }
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="ci-workflows-path">Workflows path</Label>
+                  <Input
+                    id="ci-workflows-path"
+                    value={ciForm.workflows_path}
+                    onChange={(e) => setCiForm((f) => ({ ...f, workflows_path: e.target.value }))}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="ci-scaffold-path">Scaffold path (for agents)</Label>
+                  <Input
+                    id="ci-scaffold-path"
+                    value={ciForm.scaffold_path}
+                    onChange={(e) => setCiForm((f) => ({ ...f, scaffold_path: e.target.value }))}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="ci-cluster-state">Cluster-state repo (owner/name)</Label>
+                  <Input
+                    id="ci-cluster-state"
+                    placeholder="espresso-life/cluster-state"
+                    value={ciForm.cluster_state_repo}
+                    onChange={(e) =>
+                      setCiForm((f) => ({ ...f, cluster_state_repo: e.target.value }))
+                    }
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="ci-citizen-ns">Citizen apps namespace</Label>
+                  <Input
+                    id="ci-citizen-ns"
+                    placeholder="citizen"
+                    value={ciForm.citizen_namespace}
+                    onChange={(e) =>
+                      setCiForm((f) => ({ ...f, citizen_namespace: e.target.value }))
+                    }
+                  />
+                </div>
+              </div>
+
+              {testResult && (
+                <div className="rounded-md border bg-muted/40 p-3 text-xs">
+                  <p className="font-medium text-green-600 dark:text-green-400">Connection OK</p>
+                  <p className="mt-1 text-muted-foreground">
+                    Workflows: {(testResult.workflow_files ?? []).join(", ") || "none"}
+                  </p>
+                  <p className="text-muted-foreground">
+                    Scaffolds: {(testResult.scaffold_files ?? []).join(", ") || "none"}
+                  </p>
+                </div>
+              )}
+            </section>
 
             {error && <p className="text-sm text-destructive">{error}</p>}
           </div>
 
-          <DialogFooter className="gap-2 sm:gap-0">
+          <DialogFooter className="flex-col gap-2 sm:flex-row sm:justify-between">
             <Button
               type="button"
-              variant="outline"
-              onClick={handleResetDefaults}
-              disabled={isLoading || saveMutation.isPending}
+              variant="secondary"
+              disabled={testMutation.isPending || !ciForm.repo.trim()}
+              onClick={() => {
+                if (!ciForm.repo.trim()) return;
+                testMutation.mutate();
+              }}
             >
-              Reset tags to defaults
+              {testMutation.isPending ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <PlugZap className="mr-2 h-4 w-4" />
+              )}
+              Test CI connection
             </Button>
             <Button
               type="button"

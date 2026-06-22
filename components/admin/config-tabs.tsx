@@ -5,7 +5,6 @@ import {
   BarChart3,
   Code2,
   FileCode2,
-  GitBranch,
   KeyRound,
   MessageSquareText,
   Plug,
@@ -20,7 +19,6 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { GithubAppIntegrationCard } from "@/components/admin/github-app-integration-card";
 import { ArgocdIntegrationCard } from "@/components/admin/argocd-integration-card";
-import { CiTemplatesRepoCard } from "@/components/admin/ci-templates-repo-card";
 import { UsersManager } from "@/components/settings/users-manager";
 import { RulesManager } from "./rules-manager";
 import { PromptsManager } from "./prompts-manager";
@@ -92,12 +90,6 @@ const navSections: NavSection[] = [
   {
     label: "Agent & Deploy",
     items: [
-      {
-        value: "templates",
-        label: "Templates",
-        description: "CI workflows and K8s scaffolds injected at submit time.",
-        icon: GitBranch,
-      },
       {
         value: "prompts",
         label: "Prompts",
@@ -226,8 +218,6 @@ export function ConfigTabs({
 
             {item.value === "rules" && <RulesManager orgSlug={orgSlug} />}
 
-            {item.value === "templates" && <CiTemplatesRepoCard orgSlug={orgSlug} />}
-
             {item.value === "prompts" && (
               <PromptsManager orgSlug={orgSlug} initialPrompts={prompts} />
             )}
@@ -247,10 +237,7 @@ export function ConfigTabs({
 
             {item.value === "integrations" && (
               <div className="grid gap-4 sm:grid-cols-2">
-                <GithubAppIntegrationCard
-                  orgSlug={orgSlug}
-                  installed={Boolean(config.github_app_installed)}
-                />
+                <GithubAppIntegrationCard orgSlug={orgSlug} />
                 <ArgocdIntegrationCard orgSlug={orgSlug} />
               </div>
             )}

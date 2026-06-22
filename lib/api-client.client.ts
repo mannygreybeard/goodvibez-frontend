@@ -54,6 +54,8 @@ export const {
   resetPrompt,
   getOrgConfig,
   updateOrgSetting,
+  getGithubSettings,
+  updateGithubSettings,
   getArgocdSettings,
   updateArgocdSettings,
   testCiTemplatesRepo,

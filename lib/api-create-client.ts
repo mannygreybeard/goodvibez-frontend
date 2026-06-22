@@ -737,6 +737,44 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
     });
   }
 
+  async function getGithubSettings(orgSlug: string): Promise<{
+    app_id: string;
+    private_key_configured: boolean;
+    webhook_secret_configured: boolean;
+    app_installed: boolean;
+    github_org: string;
+    repo_tags: string[];
+    ci_templates_repo: Record<string, unknown>;
+  }> {
+    return fetchApi("/api/admin/settings/github", orgSlug);
+  }
+
+  async function updateGithubSettings(
+    orgSlug: string,
+    body: {
+      app_id: string;
+      private_key?: string;
+      webhook_secret?: string;
+      clear_webhook_secret?: boolean;
+      github_org: string;
+      repo_tags: string[];
+      ci_templates_repo: Record<string, unknown>;
+    },
+  ): Promise<{
+    app_id: string;
+    private_key_configured: boolean;
+    webhook_secret_configured: boolean;
+    app_installed: boolean;
+    github_org: string;
+    repo_tags: string[];
+    ci_templates_repo: Record<string, unknown>;
+  }> {
+    return fetchApi("/api/admin/settings/github", orgSlug, {
+      method: "PUT",
+      body: JSON.stringify(body),
+    });
+  }
+
   async function getOrgConfig(orgSlug: string): Promise<Record<string, unknown>> {
     const data = await fetchOptional<{ settings: Array<{ key: string; value: unknown }> }>(
       "/api/admin/settings",
@@ -748,7 +786,6 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
       name: orgSlug,
       slug: orgSlug,
       sso_enabled: false,
-      github_app_installed: true,
       ...settings,
     };
   }
@@ -899,6 +936,8 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
     resetPrompt,
     getOrgConfig,
     updateOrgSetting,
+    getGithubSettings,
+    updateGithubSettings,
     getArgocdSettings,
     updateArgocdSettings,
     testCiTemplatesRepo,
