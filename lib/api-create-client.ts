@@ -813,6 +813,61 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
     );
   }
 
+  async function getAwsSettings(orgSlug: string): Promise<{
+    auth_mode: "access_keys" | "irsa";
+    region: string;
+    access_key_id: string;
+    secret_access_key_configured: boolean;
+    bedrock_model_id: string;
+    ses_from_email: string;
+    features: Record<string, boolean>;
+    connection_ok: boolean;
+  }> {
+    return fetchApi("/api/admin/settings/aws", orgSlug);
+  }
+
+  async function updateAwsSettings(
+    orgSlug: string,
+    body: {
+      auth_mode: "access_keys" | "irsa";
+      region: string;
+      access_key_id?: string;
+      secret_access_key?: string;
+      bedrock_model_id: string;
+      ses_from_email: string;
+      features: Record<string, boolean>;
+    },
+  ): Promise<{
+    auth_mode: "access_keys" | "irsa";
+    region: string;
+    access_key_id: string;
+    secret_access_key_configured: boolean;
+    bedrock_model_id: string;
+    ses_from_email: string;
+    features: Record<string, boolean>;
+    connection_ok: boolean;
+  }> {
+    return fetchApi("/api/admin/settings/aws", orgSlug, {
+      method: "PUT",
+      body: JSON.stringify(body),
+    });
+  }
+
+  async function testAwsConnection(
+    orgSlug: string,
+    body: {
+      auth_mode: "access_keys" | "irsa";
+      region: string;
+      access_key_id?: string;
+      secret_access_key?: string;
+    },
+  ): Promise<{ ok: boolean; auth_mode: string; account: string; arn: string }> {
+    return fetchApi("/api/admin/settings/aws/test", orgSlug, {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
+  }
+
   async function updateOrgSetting(
     orgSlug: string,
     key: string,
@@ -940,6 +995,9 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
     updateGithubSettings,
     getArgocdSettings,
     updateArgocdSettings,
+    getAwsSettings,
+    updateAwsSettings,
+    testAwsConnection,
     testCiTemplatesRepo,
     getOrgUsers,
     createOrgUser,

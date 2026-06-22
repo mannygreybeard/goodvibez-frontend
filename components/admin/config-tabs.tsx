@@ -19,6 +19,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { GithubAppIntegrationCard } from "@/components/admin/github-app-integration-card";
 import { ArgocdIntegrationCard } from "@/components/admin/argocd-integration-card";
+import { AwsIntegrationCard } from "@/components/admin/aws-integration-card";
 import { UsersManager } from "@/components/settings/users-manager";
 import { RulesManager } from "./rules-manager";
 import { PromptsManager } from "./prompts-manager";
@@ -110,7 +111,7 @@ const navSections: NavSection[] = [
       {
         value: "integrations",
         label: "Integrations",
-        description: "GitHub App, ArgoCD, and external service connections.",
+        description: "GitHub App, ArgoCD, AWS, and external service connections.",
         icon: Plug,
       },
       {
@@ -239,6 +240,7 @@ export function ConfigTabs({
               <div className="grid gap-4 sm:grid-cols-2">
                 <GithubAppIntegrationCard orgSlug={orgSlug} />
                 <ArgocdIntegrationCard orgSlug={orgSlug} />
+                <AwsIntegrationCard orgSlug={orgSlug} />
               </div>
             )}
 
