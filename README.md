@@ -37,10 +37,10 @@ Use `.env.demo.local.example` for demo mode or `.env.development.local.example` 
 |-------|-------------|
 | `/auth/login` | Email/password sign-in + SSO when configured |
 | `/dashboard` | User-owned apps, activity, quick actions |
-| `/app-library` | Trending, latest, popular (5 each) + searchable full library (name, owner, tags, votes) |
+| `/app-library` | Trending, latest, popular (5 each) + searchable full library (name, owner, tags, votes). SSR: `GET /api/projects/library` once, columns sorted client-side |
 | `/projects/[id]` | Project detail — Overview SSR; Security/Grades/Code/Deployment lazy-loaded on tab open |
-| `/org-tools` | Org-approved promoted apps |
-| `/leaderboard` | Top contributors and apps |
+| `/org-tools` | Org-approved promoted apps (`GET /api/projects/org-tools`) |
+| `/leaderboard` | Top contributors and top 5 apps (`GET /api/leaderboard/contributors`, `GET /api/projects/top-apps`) |
 | `/admin` | Org admin config tabs (General, Prompts, Users, Integrations, …) |
 | `/docs/mcp` | MCP agent workflow, tools, and copyable example prompts |
 | `/platform-admin` | Platform super-admin org management (also served at `admin.goodvibez.app`) |

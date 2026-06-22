@@ -129,7 +129,7 @@ export function mapProject(
     pipeline_score: detail.pipeline_score ?? undefined,
     community_score: detail.community_score ?? undefined,
     pipeline_status: pipelineStatus,
-    org_approved: extras?.org_approved ?? false,
+    org_approved: extras?.org_approved ?? project.status === "promoted",
     can_delete: detail.can_delete ?? extras?.can_delete ?? false,
     github_repo: project.github_repo ?? extras?.github_repo,
     tags: detail.tags ?? extras?.tags ?? [],

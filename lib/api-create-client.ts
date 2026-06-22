@@ -29,11 +29,6 @@ import {
   mapUser,
   rulesToEditorText,
 } from "./api-mappers";
-import {
-  sortLatestProjects,
-  sortPopularProjects,
-  sortTrendingProjects,
-} from "./library-utils";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 const DEFAULT_TENANT_SLUG = process.env.NEXT_PUBLIC_DEFAULT_TENANT_SLUG ?? "enterprise";
@@ -399,24 +394,8 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
     }
   }
 
-  async function getTrendingProjects(orgSlug: string): Promise<AppProject[]> {
-    const projects = await getLibraryProjects(orgSlug);
-    return sortTrendingProjects(projects);
-  }
-
-  async function getLatestProjects(orgSlug: string): Promise<AppProject[]> {
-    const projects = await getLibraryProjects(orgSlug);
-    return sortLatestProjects(projects);
-  }
-
-  async function getPopularProjects(orgSlug: string): Promise<AppProject[]> {
-    const projects = await getLibraryProjects(orgSlug);
-    return sortPopularProjects(projects);
-  }
-
   async function getOrgToolsProjects(orgSlug: string): Promise<AppProject[]> {
-    const projects = await getLibraryProjects(orgSlug);
-    return projects.filter((p) => p.org_approved);
+    return fetchProjectList("/api/projects/org-tools", orgSlug, MOCK_PROJECTS.filter((p) => p.org_approved));
   }
 
   async function getActivity(orgSlug: string): Promise<ActivityItem[]> {
@@ -435,8 +414,10 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
   }
 
   async function getTopApps(orgSlug: string): Promise<AppProject[]> {
-    const projects = await getLibraryProjects(orgSlug);
-    return [...projects].sort((a, b) => b.composite_score - a.composite_score).slice(0, 5);
+    const mockTop = [...MOCK_PROJECTS]
+      .sort((a, b) => b.composite_score - a.composite_score)
+      .slice(0, 5);
+    return fetchProjectList("/api/projects/top-apps", orgSlug, mockTop);
   }
 
   async function updateUserPreferences(
@@ -951,9 +932,6 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
     getProjectSecurity,
     castVote,
     removeVote,
-    getTrendingProjects,
-    getLatestProjects,
-    getPopularProjects,
     getOrgToolsProjects,
     getActivity,
     getContributors,
