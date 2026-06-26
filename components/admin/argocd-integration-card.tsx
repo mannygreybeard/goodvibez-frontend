@@ -140,7 +140,7 @@ export function ArgocdIntegrationCard({ orgSlug }: ArgocdIntegrationCardProps) {
               <Label htmlFor="argocd-url">Server URL</Label>
               <Input
                 id="argocd-url"
-                placeholder="http://argocd.goodvibez.local"
+                placeholder="http://argocd.goodvibez.test"
                 value={url}
                 onChange={(e) => {
                   setUrl(e.target.value);

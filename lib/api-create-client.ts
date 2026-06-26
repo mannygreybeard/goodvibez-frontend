@@ -84,6 +84,39 @@ export interface WorkflowRunLogExcerpt {
   html_url: string;
 }
 
+export interface PromotionReviewPayload {
+  project: {
+    id: string;
+    name: string;
+    slug: string;
+    description: string | null;
+    github_repo: string | null;
+    status: string;
+    owner_name: string | null;
+    tags: string[];
+    thumbs_up: number;
+    thumbs_down: number;
+    created_at: string | null;
+    updated_at: string | null;
+  };
+  promotion: {
+    id: string;
+    requested_at: string | null;
+    requested_by_name: string | null;
+  };
+  scores: {
+    security_score: number | null;
+    pipeline_score: number | null;
+    community_score: number | null;
+    composite_score: number | null;
+  };
+  security_summary: {
+    score: number | null;
+    finding_counts?: Record<string, number>;
+    blocked?: boolean;
+  };
+}
+
 export function createApiClient(getApiHeaders: GetApiHeadersFn) {
   async function fetchApi<T>(
     path: string,
@@ -358,8 +391,11 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
   }
 
   async function getMyProjects(orgSlug: string): Promise<AppProject[]> {
-    const user = await getCurrentUser(orgSlug);
-    const mockMine = MOCK_PROJECTS.filter((p) => p.owner === user.name);
+    let mockMine = MOCK_PROJECTS;
+    if (USE_MOCK_FALLBACK) {
+      const user = await getCurrentUser(orgSlug);
+      mockMine = MOCK_PROJECTS.filter((p) => p.owner === user.name);
+    }
     return fetchProjectList("/api/projects/mine", orgSlug, mockMine);
   }
 
@@ -924,6 +960,46 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
     return fetchApi<ProjectSecurityResponse>(`/api/projects/${projectId}/security`, orgSlug);
   }
 
+  async function getPendingPromotions(orgSlug: string): Promise<AppProject[]> {
+    const data = await fetchApi<Array<Record<string, unknown>>>(
+      "/api/promotions/pending",
+      orgSlug,
+    );
+    return data.map((project) =>
+      mapProject(project as unknown as Parameters<typeof mapProject>[0]),
+    );
+  }
+
+  async function getPromotionReview(
+    orgSlug: string,
+    projectId: string,
+  ): Promise<PromotionReviewPayload> {
+    return fetchApi<PromotionReviewPayload>(`/api/promotions/${projectId}/review`, orgSlug);
+  }
+
+  async function requestPromotion(orgSlug: string, projectId: string): Promise<void> {
+    await fetchApi(`/api/promotions/${projectId}/request`, orgSlug, { method: "POST" });
+  }
+
+  async function approvePromotion(orgSlug: string, projectId: string): Promise<void> {
+    await fetchApi(`/api/promotions/${projectId}/approve`, orgSlug, { method: "POST" });
+  }
+
+  async function denyPromotion(
+    orgSlug: string,
+    projectId: string,
+    notes: string,
+  ): Promise<void> {
+    await fetchApi(`/api/promotions/${projectId}/deny`, orgSlug, {
+      method: "POST",
+      body: JSON.stringify({ notes }),
+    });
+  }
+
+  async function resolvePromotionDenial(orgSlug: string, projectId: string): Promise<void> {
+    await fetchApi(`/api/promotions/${projectId}/resolve-denial`, orgSlug, { method: "POST" });
+  }
+
   return {
     getOrganizations,
     getAccessibleOrganizations,
@@ -935,6 +1011,12 @@ export function createApiClient(getApiHeaders: GetApiHeadersFn) {
     deleteProject,
     getProjectScores,
     getProjectSecurity,
+    getPendingPromotions,
+    getPromotionReview,
+    requestPromotion,
+    approvePromotion,
+    denyPromotion,
+    resolvePromotionDenial,
     castVote,
     removeVote,
     getOrgToolsProjects,

@@ -1,7 +1,13 @@
 import "server-only";
 
+import { cache } from "react";
+
 import { createApiClient } from "./api-create-client";
 import { getServerApiHeaders } from "./api-headers.server";
+
+const client = createApiClient(getServerApiHeaders);
+
+export const getCurrentUser = cache(client.getCurrentUser);
 
 export const {
   getOrganizations,
@@ -14,11 +20,12 @@ export const {
   deleteProject,
   getProjectScores,
   getProjectSecurity,
+  getPendingPromotions,
+  getPromotionReview,
   getOrgToolsProjects,
   getActivity,
   getContributors,
   getTopApps,
-  getCurrentUser,
   updateUserPreferences,
   getUserProjects,
   getDeployments,
@@ -34,6 +41,6 @@ export const {
   updatePrompt,
   resetPrompt,
   getOrgConfig,
-} = createApiClient(getServerApiHeaders);
+} = client;
 
 export type { ThemePreference } from "./api-create-client";

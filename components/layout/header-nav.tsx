@@ -2,14 +2,15 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Library, Wrench, Trophy } from "lucide-react";
+import { LayoutDashboard, Library, Wrench, Trophy, ClipboardList } from "lucide-react";
+import type { User } from "@/lib/mock-data";
 import {
   navSizeClasses,
   useDisplayPreferences,
 } from "@/components/providers/display-preferences-provider";
 import { cn } from "@/lib/utils";
 
-const navItems = [
+const baseNavItems = [
   {
     href: "/dashboard",
     label: "Dashboard",
@@ -36,10 +37,26 @@ const navItems = [
   },
 ];
 
-export function HeaderNav() {
+const promotionQueueItem = {
+  href: "/promotion-queue",
+  label: "Promotion Queue",
+  icon: ClipboardList,
+  iconColor: "text-vibe-green",
+};
+
+interface HeaderNavProps {
+  userRole?: User["role"];
+}
+
+export function HeaderNav({ userRole }: HeaderNavProps) {
   const pathname = usePathname();
   const { coloredIcons, navSize } = useDisplayPreferences();
   const sizes = navSizeClasses[navSize];
+
+  const showPromotionQueue = userRole === "admin" || userRole === "approver";
+  const navItems = showPromotionQueue
+    ? [baseNavItems[0], promotionQueueItem, ...baseNavItems.slice(1)]
+    : baseNavItems;
 
   return (
     <nav className={cn("hidden lg:flex items-center", sizes.nav)}>

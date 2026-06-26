@@ -14,6 +14,12 @@ export const {
   deleteProject,
   getProjectScores,
   getProjectSecurity,
+  getPendingPromotions,
+  getPromotionReview,
+  requestPromotion,
+  approvePromotion,
+  denyPromotion,
+  resolvePromotionDenial,
   castVote,
   removeVote,
   getOrgToolsProjects,
@@ -64,4 +70,4 @@ export const {
   updateOrgUser,
 } = createApiClient(getClientApiHeaders);
 
-export type { ThemePreference, OrgUserRecord, PromptRecord, RulesetRecord, RulesetHistoryRecord, WorkflowRun, WorkflowRunLogExcerpt } from "./api-create-client";
+export type { ThemePreference, OrgUserRecord, PromptRecord, RulesetRecord, RulesetHistoryRecord, WorkflowRun, WorkflowRunLogExcerpt, PromotionReviewPayload } from "./api-create-client";

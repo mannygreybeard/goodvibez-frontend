@@ -15,7 +15,7 @@ export interface User {
   email: string;
   name: string;
   avatar_url?: string;
-  role: "member" | "admin" | "super_admin";
+  role: "member" | "admin" | "super_admin" | "approver" | "viewer";
   theme_preference?: ThemePreference;
 }
 
@@ -35,6 +35,15 @@ export interface AppProject {
   pipeline_status: "success" | "running" | "failed" | "pending";
   org_approved?: boolean;
   can_delete?: boolean;
+  status?: string;
+  can_request_promotion?: boolean;
+  can_resolve_denial?: boolean;
+  promotion_eligibility?: {
+    eligible: boolean;
+    failures: Array<{ field: string; required: number; actual: number | null }>;
+  };
+  pending_denial_notes?: string | null;
+  denial_resolved_at?: string | null;
   github_repo?: string;
   tags: string[];
   readme?: string | null;

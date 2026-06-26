@@ -66,7 +66,7 @@ export function AppHeader({ orgSlug, orgName, isAdmin, user }: AppHeaderProps) {
 
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
           <div className="pointer-events-auto">
-            <HeaderNav />
+            <HeaderNav userRole={user?.role} />
           </div>
         </div>
 

@@ -40,6 +40,11 @@ interface BackendProjectDetail extends BackendProjectSummary {
   github_default_branch: string;
   can_delete?: boolean;
   readme?: string | null;
+  can_request_promotion?: boolean;
+  can_resolve_denial?: boolean;
+  promotion_eligibility?: AppProject["promotion_eligibility"];
+  pending_denial_notes?: string | null;
+  denial_resolved_at?: string | null;
 }
 
 interface BackendOrg {
@@ -91,20 +96,29 @@ export function mapUser(user: BackendUserMe): User {
   };
 }
 
+/** Map backend project lifecycle status to deployment pipeline badge (not live CI/ArgoCD). */
+export function mapPipelineStatus(project: Pick<BackendProjectSummary, "status" | "github_repo">): AppProject["pipeline_status"] {
+  if (project.status === "failed") return "failed";
+  if (project.status === "processing") return "running";
+  if (!project.github_repo || project.status === "draft") return "pending";
+  if (
+    project.status === "active" ||
+    project.status === "promoted" ||
+    project.status === "promotion_pending" ||
+    project.status === "promotion_denied"
+  ) {
+    return "success";
+  }
+  return "pending";
+}
+
 export function mapProject(
   project: BackendProjectSummary | BackendProjectDetail,
   extras?: Partial<AppProject>,
 ): AppProject {
   const detail = project as BackendProjectDetail;
   const composite = detail.composite_score ?? detail.latest_composite_score ?? 0;
-  const pipelineStatus =
-    project.status === "active"
-      ? "success"
-      : project.status === "failed"
-        ? "failed"
-        : project.status === "processing"
-          ? "running"
-          : "pending";
+  const pipelineStatus = mapPipelineStatus(project);
 
   const thumbsUp = detail.thumbs_up ?? extras?.thumbs_up ?? 0;
   const thumbsDown = detail.thumbs_down ?? extras?.thumbs_down ?? 0;
@@ -131,6 +145,12 @@ export function mapProject(
     pipeline_status: pipelineStatus,
     org_approved: extras?.org_approved ?? project.status === "promoted",
     can_delete: detail.can_delete ?? extras?.can_delete ?? false,
+    status: project.status,
+    can_request_promotion: detail.can_request_promotion ?? extras?.can_request_promotion ?? false,
+    can_resolve_denial: detail.can_resolve_denial ?? extras?.can_resolve_denial ?? false,
+    promotion_eligibility: detail.promotion_eligibility ?? extras?.promotion_eligibility,
+    pending_denial_notes: detail.pending_denial_notes ?? extras?.pending_denial_notes ?? null,
+    denial_resolved_at: detail.denial_resolved_at ?? extras?.denial_resolved_at ?? null,
     github_repo: project.github_repo ?? extras?.github_repo,
     tags: detail.tags ?? extras?.tags ?? [],
     readme: detail.readme ?? extras?.readme ?? null,

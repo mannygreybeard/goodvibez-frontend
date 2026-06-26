@@ -6,6 +6,7 @@ import { getProjectScores as buildScoreBadges } from "@/lib/mock-data";
 import { ScoreBadges } from "@/components/projects/score-badges";
 import { ProjectDeleteButton } from "@/components/projects/project-delete-button";
 import { ProjectVoteSection } from "@/components/app-library/project-vote-section";
+import { PromotionOwnerActions } from "@/components/promotions/promotion-owner-actions";
 import { ProjectSecurityTabLoader } from "@/components/projects/project-security-tab-loader";
 import { ProjectGradesTabLoader } from "@/components/projects/project-grades-tab-loader";
 import { ProjectCodeTabLoader } from "@/components/projects/project-code-tab-loader";
@@ -27,6 +28,13 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
 
   const isOwner = project.is_owner === true;
   const scores = buildScoreBadges(project);
+  const promotionFailures = project.promotion_eligibility?.failures ?? [];
+  const showPromotionStatus =
+    isOwner &&
+    (project.status === "promotion_pending" ||
+      project.status === "promotion_denied" ||
+      project.status === "promoted" ||
+      promotionFailures.length > 0);
 
   return (
     <div className="space-y-6">
@@ -35,16 +43,59 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-2xl font-bold tracking-tight">{project.name}</h1>
             {project.org_approved && <Badge variant="success">Org Approved</Badge>}
+            {isOwner && project.status === "promotion_pending" && (
+              <Badge variant="warning">Pending Review</Badge>
+            )}
+            {isOwner && project.status === "promotion_denied" && (
+              <Badge variant="destructive">Denied</Badge>
+            )}
+            {isOwner && project.status === "promoted" && (
+              <Badge variant="success">Promoted</Badge>
+            )}
           </div>
-          {project.can_delete && (
-            <ProjectDeleteButton
-              orgSlug={org.slug}
-              projectId={project.id}
-              projectName={project.name}
-            />
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {isOwner ? <PromotionOwnerActions orgSlug={org.slug} project={project} /> : null}
+            {project.can_delete ? (
+              <ProjectDeleteButton
+                orgSlug={org.slug}
+                projectId={project.id}
+                projectName={project.name}
+              />
+            ) : null}
+          </div>
         </div>
         <p className="mt-1 text-muted-foreground">{project.description}</p>
+        {showPromotionStatus ? (
+          <div className="mt-3 space-y-3">
+            {project.status === "promotion_denied" && project.pending_denial_notes ? (
+              <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm">
+                <p className="font-medium text-destructive">Approver feedback</p>
+                <p className="mt-1 whitespace-pre-wrap text-muted-foreground">
+                  {project.pending_denial_notes}
+                </p>
+              </div>
+            ) : null}
+            {project.status === "active" && promotionFailures.length > 0 ? (
+              <div className="rounded-md border bg-muted/40 p-3 text-sm text-muted-foreground">
+                <p className="font-medium text-foreground">Promotion requirements not met</p>
+                <ul className="mt-2 list-disc space-y-1 pl-5">
+                  {promotionFailures.map((failure) => (
+                    <li key={failure.field}>
+                      {failure.field}: need {failure.required}
+                      {failure.actual != null ? `, have ${failure.actual}` : " (no score yet)"}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+            {project.status === "promotion_pending" ? (
+              <p className="text-sm text-muted-foreground">
+                Your promotion request is with the approvers. You will be notified if changes are
+                needed.
+              </p>
+            ) : null}
+          </div>
+        ) : null}
         {project.github_repo && (
           <a
             href={`https://github.com/${project.github_repo}`}

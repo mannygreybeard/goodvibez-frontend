@@ -200,7 +200,10 @@ export function UserProfileMenu({
               </div>
               <div className="min-w-0 flex-1 space-y-1 text-left">
                 <DialogTitle className="truncate">{user.name}</DialogTitle>
-                <DialogDescription className="flex flex-wrap items-center gap-2">
+                <DialogDescription className="sr-only">
+                  Profile for {user.name}
+                </DialogDescription>
+                <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                   <Badge variant={user.role === "admin" ? "info" : "secondary"}>
                     {formatRole(user.role)}
                   </Badge>
@@ -209,7 +212,7 @@ export function UserProfileMenu({
                       Managed by {formatProvider(user.oauth_provider)}
                     </span>
                   )}
-                </DialogDescription>
+                </div>
               </div>
             </div>
           </DialogHeader>
